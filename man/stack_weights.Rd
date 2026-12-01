@@ -4,7 +4,16 @@
 \alias{stack_weights}
 \title{Stacking weights from a Gram matrix and a cross-product vector}
 \usage{
-stack_weights(G, h, constrain = FALSE, tol = 1e-12, kkt_tol = 1e-08)
+stack_weights(
+  G,
+  h,
+  constrain = FALSE,
+  tol = 1e-12,
+  kkt_tol = 1e-08,
+  ridge = FALSE,
+  n = NULL,
+  yy = 1
+)
 }
 \arguments{
 \item{G}{A symmetric K x K Gram matrix.}
@@ -18,9 +27,19 @@ stack_weights(G, h, constrain = FALSE, tol = 1e-12, kkt_tol = 1e-08)
 \code{tol} times the largest are dropped. Only used when
 \code{constrain = FALSE}.}
 
-\item{kkt_tol}{Stopping tolerance on the KKT residual of the constrained
-solve. The default matches the height application, which settled on 1e-8:
-tighter values run to the iteration cap without changing the weights.}
+\item{kkt_tol}{Stopping tolerance on the KKT residual of the projected
+gradient, which the constrained solve uses only where the exact solve
+fails.}
+
+\item{ridge}{Logical. \code{TRUE} for ridge stacking with the empirical
+Bayes penalty. Not together with \code{constrain = TRUE}.}
+
+\item{n}{Sample size of the data behind \code{G} and \code{h}. Required
+when \code{ridge = TRUE}.}
+
+\item{yy}{Second moment of the outcome on the scale of \code{G} and
+\code{h}; only used when \code{ridge = TRUE}. See
+\code{\link{.eb_penalty}}.}
 }
 \value{
 A list with:
@@ -31,6 +50,13 @@ A list with:
 \item{rcond_equilibrated}{Reciprocal condition number after equilibration.}
 \item{n_dropped}{Eigen-directions dropped by the tolerance (0 when none).}
 \item{kkt}{KKT residual of the constrained solve, NA when unconstrained.}
+\item{ridge}{Whether the ridge solve was used.}
+\item{penalty}{The ridge penalty on the equilibrated scale: the empirical
+Bayes value under \code{ridge = TRUE}, 0 for the free solve, NA for the
+constrained solve.}
+\item{df}{Effective number of external models,
+\eqn{\sum_k l_k / (l_k + \nu)}: the number of retained directions for the
+free solve, NA for the constrained solve.}
 }
 }
 \description{
@@ -43,6 +69,11 @@ individual-level shape. One routine so the two shapes cannot drift apart.
 The unconstrained solve equilibrates the Gram to unit diagonal and inverts
 only the eigen-directions above a relative tolerance, so a near-singular panel
 returns a finite minimum-norm answer rather than an arbitrary one. The
-constrained solve minimises the same quadratic under the constraint.
+constrained solve minimises the same quadratic under the constraint, exactly
+(\code{\link{.constrained_quadratic}}), and warns when its KKT residual
+shows that the weights are not the optimum. The
+ridge solve (\code{ridge = TRUE}) shrinks the weights of the same
+eigendecomposition by the empirical Bayes penalty of
+\code{\link{.eb_penalty}}; it is unconstrained.
 }
 \keyword{internal}

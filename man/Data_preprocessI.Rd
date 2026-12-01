@@ -31,7 +31,7 @@ external models.}
 \source{
 Public resources only (built by \code{data-raw/make_preprocess_public.R}
 in the package source): the SNPs are the 10,000 most associated with height in the Pan-UKB African-ancestry GWAS, among the PRS-CS
-UKBB HapMap3 SNPs with minor allele frequency at least 1\\% in 1000 Genomes
+UKBB HapMap3 SNPs with minor allele frequency at least 1 percent in 1000 Genomes
 and UKBB African-ancestry samples (GRCh38 positions); the external models
 are PGS Catalog height scores PGS004995 (\code{external.coef1}) and
 PGS004998 (\code{external.coef2}), from the harmonized GRCh38 files.

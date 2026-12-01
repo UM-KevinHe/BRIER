@@ -233,9 +233,10 @@ test_that("the CV screen does not depend on the scale y.val is supplied on", {
     beta.external = rbind(0, d$B[, "zero", drop = FALSE]),
     nlambda = 10, parallel = FALSE, ncores = 1
   )))
+  # standardize = TRUE: the fixture's model was trained on a standardised outcome
   run <- function(yv, cov = NULL) suppressWarnings(suppressMessages(screenExternals(
     d$B, fit = base, X.val = d$X.val, y.val = yv, covariates = cov,
-    family = "gaussian", nfolds = 3, seed = 1, dedup.cor = NULL
+    family = "gaussian", nfolds = 3, seed = 1, dedup.cor = NULL, standardize = TRUE
   )))$externals
   a <- run(d$y.val)
   b <- run(10 * d$y.val + 5)
@@ -301,4 +302,208 @@ test_that("a binary BRIERi target gives the external an intercept, as it has one
   # the intercept is the one the score needs, not a fixed 0
   sc <- drop(X %*% b)
   expect_lt(abs(.offset_intercept(sc, y) - (-1.2)), 0.3)
+})
+
+# -- the fallback (min.pass, 2026-11-28) --------------------------------------
+# The ten-trait application returns to the whole panel when the screened set
+# holds fewer than 5 models. The fallback is off by default.
+
+test_that("min.pass is off by default and changes nothing when it is reached", {
+  d <- make_summary()
+  ref <- screenExternals(d$B, corr = d$corr, XtX = d$XtX, n = d$n, family = "gaussian")
+  expect_false(ref$fallback)
+  expect_identical(ref$n.screened, length(ref$kept))
+  # the screened set already holds min.pass models: the same result, no fallback
+  same <- screenExternals(d$B, corr = d$corr, XtX = d$XtX, n = d$n, family = "gaussian",
+                          min.pass = length(ref$kept))
+  expect_false(same$fallback)
+  expect_identical(same$kept, ref$kept)
+  expect_identical(same$externals, ref$externals)
+})
+
+test_that("below min.pass the whole non-degenerate panel returns, ranked and de-duplicated", {
+  d <- make_summary()
+  ref <- screenExternals(d$B, corr = d$corr, XtX = d$XtX, n = d$n, family = "gaussian")
+  fb <- suppressMessages(screenExternals(d$B, corr = d$corr, XtX = d$XtX, n = d$n,
+                                         family = "gaussian", min.pass = length(ref$kept) + 1))
+  e <- fb$externals
+  expect_true(fb$fallback)
+  expect_identical(fb$n.screened, length(ref$kept))
+  # the screen's own decision is still on record
+  expect_identical(e$keep, ref$externals$keep)
+  expect_identical(fb$survivors, ref$survivors)
+  # the final set: every non-degenerate model, ranked on the screen's statistic,
+  # de-duplicated in that order (computed here step by step)
+  all.idx <- which(!e$degenerate)
+  all.idx <- all.idx[order(-e$r2[all.idx], e$label[all.idx])]
+  dd <- dedupExternals(d$B[, all.idx, drop = FALSE], cor.min = 0.9, labels = e$label[all.idx])
+  expect_identical(fb$kept, all.idx[dd$keep])
+  expect_identical(fb$n.deduplicated, length(all.idx) - length(dd$keep))
+  # a degenerate model never returns
+  expect_false(e$dedup[e$label == "empty"])
+  # a model the screen rejected is back in the final set
+  expect_true(any(e$dedup & !e$keep))
+  expect_identical(e$rank[fb$kept], seq_along(fb$kept))
+})
+
+test_that("the fallback says so, and top.k still cuts after it", {
+  d <- make_summary()
+  expect_message(
+    screenExternals(d$B, corr = d$corr, XtX = d$XtX, n = d$n, family = "gaussian", min.pass = 50),
+    "Falling back to the whole panel"
+  )
+  fb <- suppressMessages(screenExternals(d$B, corr = d$corr, XtX = d$XtX, n = d$n,
+                                         family = "gaussian", min.pass = 50))
+  cut <- suppressMessages(screenExternals(d$B, corr = d$corr, XtX = d$XtX, n = d$n,
+                                          family = "gaussian", min.pass = 50, top.k = 2))
+  expect_identical(cut$kept, utils::head(fb$kept, 2L))
+  expect_error(
+    screenExternals(d$B, corr = d$corr, XtX = d$XtX, n = d$n, family = "gaussian", min.pass = 0),
+    "min.pass"
+  )
+})
+
+test_that("the cross-validated screen falls back the same way", {
+  d <- make_cv_case()
+  base <- suppressWarnings(suppressMessages(BRIERi(
+    d$X, d$y, family = "gaussian", eta.list = 0,
+    beta.external = rbind(0, d$B[, "zero", drop = FALSE]),
+    nlambda = 10, parallel = FALSE, ncores = 1
+  )))
+  run <- function(min.pass) {
+    suppressWarnings(suppressMessages(screenExternals(
+      d$B, fit = base, X.val = d$X.val, y.val = d$y.val,
+      family = "gaussian", nfolds = 3, seed = 1, min.pass = min.pass
+    )))
+  }
+  ref <- run(NULL)
+  fb <- run(100)
+  expect_false(ref$fallback)
+  expect_true(fb$fallback)
+  expect_identical(fb$externals$keep, ref$externals$keep)
+  e <- fb$externals
+  all.idx <- which(!e$degenerate)
+  v <- e[[fb$rank.statistic]][all.idx]
+  v[!is.finite(v)] <- -Inf
+  all.idx <- all.idx[order(-v, e$label[all.idx])]
+  dd <- dedupExternals(d$B[, all.idx, drop = FALSE], cor.min = 0.9, labels = e$label[all.idx])
+  expect_identical(fb$kept, all.idx[dd$keep])
+  # the noise model failed the screen and is back; the all-zero model is not
+  expect_true(e$dedup[e$label == "bad"])
+  expect_false(e$dedup[e$label == "zero"])
+})
+
+# -- the scale of the folds (2026-11-29) ---------------------------------------
+# A set a model is evaluated on is standardised by its OWN moments. The folds
+# are cut inside the screen, so the screen does it: the training folds together,
+# the held-out fold separately. Until then the held-out fold carried the
+# training folds' moments. A BRIERs fit is always screened on standardised
+# folds; a BRIERi fit on the folds as given unless standardize = TRUE.
+
+cv_base <- function(d) {
+  suppressWarnings(suppressMessages(BRIERi(
+    d$X, d$y, family = "gaussian", eta.list = 0,
+    beta.external = rbind(0, d$B[, "zero", drop = FALSE]),
+    nlambda = 10, parallel = FALSE, ncores = 1
+  )))
+}
+
+# the loss ratio of one model, fold by fold, written out
+ratio_by_hand <- function(d, base, model, standardized, seed = 1) {
+  set.seed(seed)
+  fold <- sample(rep_len(1:3, nrow(d$X.val)))
+  std <- function(v) (v - mean(v)) / stats::sd(v)
+  ratio <- numeric(3)
+  for (kf in 1:3) {
+    hold <- which(fold == kf)
+    trn <- which(fold != kf)
+    if (standardized) {
+      y.h <- std(d$y.val[hold])
+      y.t <- std(d$y.val[trn])
+      Xh <- BRIER:::standardize_X(d$X.val[hold, , drop = FALSE])$standardized
+      Xt <- BRIER:::standardize_X(d$X.val[trn, , drop = FALSE])$standardized
+      null.loss <- 1 - 1 / length(hold)
+    } else {
+      y.h <- d$y.val[hold]
+      y.t <- d$y.val[trn]
+      Xh <- d$X.val[hold, , drop = FALSE]
+      Xt <- d$X.val[trn, , drop = FALSE]
+      null.loss <- mean((y.h - mean(y.t))^2)
+    }
+    sel <- BRIERi.selection(base, criteria = "gaussian.mspe", X.val = Xt, y.val = y.t)
+    p.target <- drop(stats::predict(sel, X = Xh, which.eta = 1L,
+                                    which.lambda = sel$lambda.min.index, type = "response"))
+    loss.ref <- min(mean((p.target - y.h)^2), null.loss)
+    p.ext <- mean(y.t - drop(Xt %*% d$B[, model])) + drop(Xh %*% d$B[, model])
+    ratio[kf] <- loss.ref / mean((p.ext - y.h)^2)
+  }
+  mean(ratio)
+}
+
+test_that("standardised folds use each piece's own moments", {
+  d <- make_cv_case()
+  base <- cv_base(d)
+  s <- suppressWarnings(suppressMessages(screenExternals(
+    d$B, fit = base, X.val = d$X.val, y.val = d$y.val,
+    family = "gaussian", nfolds = 3, seed = 1, standardize = TRUE
+  )))
+  expect_true(s$standardized)
+  e <- s$externals
+  expect_equal(e$ratio_loss[e$label == "good"], ratio_by_hand(d, base, "good", TRUE), tolerance = 1e-10)
+  expect_equal(e$ratio_loss[e$label == "bad"], ratio_by_hand(d, base, "bad", TRUE), tolerance = 1e-10)
+})
+
+test_that("a BRIERi fit is screened on the folds as given unless told otherwise", {
+  d <- make_cv_case()
+  # validation data on another scale than standardised: 3 * X + 1 and a model
+  # trained on that same scale
+  d$X <- 3 * d$X + 1
+  d$X.val <- 3 * d$X.val + 1
+  d$y <- 50 + 8 * d$y
+  d$y.val <- 50 + 8 * d$y.val
+  d$B <- d$B * 8 / 3
+  base <- cv_base(d)
+  s <- suppressWarnings(suppressMessages(screenExternals(
+    d$B, fit = base, X.val = d$X.val, y.val = d$y.val,
+    family = "gaussian", nfolds = 3, seed = 1
+  )))
+  expect_false(s$standardized)
+  e <- s$externals
+  expect_equal(e$ratio_loss[e$label == "good"], ratio_by_hand(d, base, "good", FALSE), tolerance = 1e-10)
+  # the model the outcome was built from is still found on the raw scale
+  expect_gt(e$ratio_loss[e$label == "good"], e$ratio_loss[e$label == "bad"])
+  # covariates need standardised folds, and say so
+  cv <- data.frame(age = rnorm(length(d$y.val)))
+  expect_error(
+    screenExternals(d$B, fit = base, X.val = d$X.val, y.val = d$y.val, covariates = cv,
+                    family = "gaussian", nfolds = 3, seed = 1),
+    "covariates are only used when the folds are standardised"
+  )
+  expect_error(
+    screenExternals(d$B, fit = base, X.val = d$X.val, y.val = d$y.val,
+                    family = "gaussian", standardize = "own"),
+    "TRUE or FALSE"
+  )
+})
+
+test_that("a BRIERs fit is always screened on standardised folds", {
+  d <- make_cv_case()
+  Xs <- BRIER:::standardize_X(d$X)$standardized
+  ss <- data.frame(corr = drop(crossprod(Xs, d$y)) / nrow(Xs))
+  base <- suppressWarnings(suppressMessages(BRIERs(
+    ss, crossprod(Xs) / nrow(Xs), eta.list = 0, nlambda = 10, ncores = 1
+  )))
+  run <- function(Xv, standardize) {
+    suppressWarnings(suppressMessages(screenExternals(
+      d$B, fit = base, X.val = Xv, y.val = d$y.val,
+      family = "gaussian", nfolds = 3, seed = 1, standardize = standardize
+    )))
+  }
+  a <- run(d$X.val, FALSE)
+  expect_true(a$standardized)
+  # the argument does not switch it off, and the scale X.val is supplied on
+  # does not matter
+  b <- run(3 * d$X.val + 1, FALSE)
+  expect_equal(a$externals$ratio_loss, b$externals$ratio_loss, tolerance = 1e-8)
+  expect_equal(a$externals$ratio_loss, run(d$X.val, TRUE)$externals$ratio_loss, tolerance = 1e-12)
 })

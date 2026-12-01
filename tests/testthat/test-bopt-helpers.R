@@ -61,7 +61,7 @@ test_that("init.grid columns are renamed to the bound names", {
 test_that("the validation criteria list excludes information criteria", {
   v <- BRIER:::.bopt_val_criteria()
   expect_true(all(c("gaussian.mspe", "gaussian.rsq", "binomial.auc", "poisson.dev") %in% v))
-  expect_false(any(c("BIC", "AIC", "gcv", "Cp", "GIC", "pseu.val") %in% v))
+  expect_false(any(c("BIC", "AIC", "HQIC", "gcv", "pseu.val") %in% v))
 })
 
 test_that("the optimizer accessor reports a clear error when the package is absent", {

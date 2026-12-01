@@ -8,20 +8,24 @@
 A list named \code{Data_BRIERfull} with four components:
 \describe{
 \item{target}{
-Target cohort. Contains training, validation, and testing data.
+Target cohort. A list with the splits \code{train}, \code{validation} and
+\code{testing}, and the element \code{cohort_name} (\code{"target"}).
 The training sample size is 150, and the validation and testing sample
 sizes are both 150.
 }
 \item{external1}{
-First external cohort. Contains training and validation data.
+First external cohort. A list with the splits \code{train} and \code{validation},
+and the element \code{cohort_name} (\code{"external1"}).
 The training sample size is 300, and the validation sample size is 150.
 }
 \item{external2}{
-Second external cohort. Contains training and validation data.
+Second external cohort. A list with the splits \code{train} and \code{validation},
+and the element \code{cohort_name} (\code{"external2"}).
 The training sample size is 300, and the validation sample size is 150.
 }
 \item{external3}{
-Third external cohort. Contains training and validation data.
+Third external cohort. A list with the splits \code{train} and \code{validation},
+and the element \code{cohort_name} (\code{"external3"}).
 The training sample size is 300, and the validation sample size is 150.
 }
 }
@@ -36,8 +40,10 @@ Each cohort split contains some or all of the following elements:
 \item{true_beta}{True coefficient values used for the corresponding signal variables.}
 \item{hsq}{Target proportion of variance explained by the linear predictor; set to \code{0.2}.}
 \item{sumstats}{
-Marginal summary statistics for the training split, including correlation,
-test statistic, degrees of freedom, p-value, and sample size for each predictor.
+Marginal summary statistics, in the \code{train} split only: a data frame
+with one row per predictor and the columns \code{variable}, \code{corr}
+(correlation), \code{stats} (test statistic), \code{df} (degrees of freedom),
+\code{pval} (p-value) and \code{n} (sample size).
 }
 }
 

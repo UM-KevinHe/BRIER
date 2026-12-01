@@ -6,7 +6,7 @@
 #' (one per external model), and lambda is selected over a regularisation path.
 #'
 #' @param X A numeric matrix of predictors (n x p) for the target cohort.
-#' @param y A numeric response vector of length n.
+#' @param y A numeric response: a vector of length n or a one-column matrix.
 #' @param family A string specifying the response distribution: "gaussian",
 #'   "binomial", or "poisson".
 #' @param eta.list A list of numeric vectors (one per external model) specifying
@@ -28,6 +28,13 @@
 #'       be exactly zero, which names the models that were dropped. Note that the
 #'       constraint removes the freedom the free solve uses to absorb a scale
 #'       mismatch, so put the externals on a common scale first.
+#'     \item \code{"stacking.r"}: ridge stacking, with the penalty set by
+#'       empirical Bayes from the target data (no validation data, no tuning).
+#'       For \code{family = "gaussian"} the stacking weights are shrunk towards
+#'       zero; for binomial and poisson they are shrunk towards equal weights
+#'       (the average of the external predictions), because an all-zero weight
+#'       vector is not a valid probability or rate. See
+#'       \code{\link{stack_weights_ridge_response}}.
 #'   }
 #' @param optim.args A list of arguments passed to \code{optim()} when using
 #'   stacking with binomial or Poisson families.
@@ -62,12 +69,14 @@
 #'   \item{null.dev}{The null deviance.}
 #'   \item{external.dedup}{The de-duplication record, or \code{NULL} when nothing
 #'     was removed.}
-#'   \item{stack}{The stacking report under \code{"stacking"} and
-#'     \code{"stacking.c"}: the weights, and for the free gaussian solve the
-#'     conditioning of the stacking Gram matrix before and after equilibration
-#'     plus how many directions were truncated; for the constrained solve the
-#'     KKT residual, the iteration count and the objective value. \code{NULL}
-#'     for other methods.}
+#'   \item{stack}{The stacking report under \code{"stacking"},
+#'     \code{"stacking.c"} and \code{"stacking.r"}: the weights, and for the
+#'     free gaussian solve the conditioning of the stacking Gram matrix before
+#'     and after equilibration plus how many directions were truncated; for the
+#'     constrained solve the KKT residual, the iteration count and the objective
+#'     value; for ridge stacking also the empirical Bayes penalty and the
+#'     effective number of external models (\code{penalty}, \code{df}).
+#'     \code{NULL} for other methods.}
 #'   \item{external.pca}{Always \code{NULL}. Retained so that objects written
 #'     before the PCstacking option was removed still read back.}
 #' }
@@ -101,7 +110,8 @@ BRIERi = function(
   X, y, family = c("gaussian", "binomial", "poisson"), 
   eta.list = c(0, exp(seq(log(0.1), log(10), length.out = 20))), 
   beta.external = rep(0, ncol(X) + 1),
-  multi.method = c("ind", "PCA", "stacking", "stacking.c"), optim.args = list(),
+  multi.method = c("ind", "PCA", "stacking", "stacking.c", "stacking.r"),
+  optim.args = list(),
   ...,
   trace = FALSE,
   ncores = max(1L, parallel::detectCores() - 1L),
@@ -118,7 +128,7 @@ BRIERi = function(
 
   ## Coerce y to matrix
   if (is.data.frame(y)){ y <- as.matrix(y) }
-  if (is.vector(y)){ y <- matrix(y) }
+  if (length(dim(y)) != 2L) { y <- matrix(as.vector(y)) }
   if (ncol(y) > 1) { stop("y must be a vector or a single column matrix", call. = FALSE) }
   if (any(is.na(y))) { stop("Missing data (NA's) detected in y.", call. = FALSE) }
 
@@ -332,7 +342,7 @@ BRIERi.eta = function(
 
   # -- Validation of y --
   if (is.data.frame(y)){ y <- as.matrix(y) }
-  if (is.vector(y)){ y <- matrix(y) }
+  if (length(dim(y)) != 2L) { y <- matrix(as.vector(y)) }
   if (ncol(y) > 1) stop("y must be a vector or a single column matrix", call. = FALSE)
   if (any(is.na(y))) stop("Missing data (NA's) detected in y.  Please eliminate missing data (e.g., by removing cases, removing features, or imputation)", call.=FALSE)  
   if (family == "binomial" && typeof(y) != "logical") {
@@ -565,11 +575,14 @@ BRIERi.eta = function(
 #' keeps each model independent, \code{"PCA"} aggregates via the first
 #' principal component of the normalised external coefficients,
 #' \code{"stacking"} learns optimal stacking weights from the target data via
-#' family-specific likelihood maximisation, and \code{"stacking.c"} learns those
-#' same weights under the constraint that they are non-negative and sum to one.
+#' family-specific likelihood maximisation, \code{"stacking.c"} learns those
+#' same weights under the constraint that they are non-negative and sum to one,
+#' and \code{"stacking.r"} shrinks the stacking weights by a ridge whose
+#' penalty is set by empirical Bayes (towards zero for gaussian, towards equal
+#' weights for binomial and poisson).
 #'
 #' Used internally by \code{\link{BRIERi}}, \code{\link{BRIERi.cv}}, and
-#' \code{\link{BRIERfull}}, but exposed for users who want to compute external
+#' \code{\link{BRIERi.bopt}}, but exposed for users who want to compute external
 #' predictions independently of the BRIER fitting framework.
 #'
 #' @param X An n x p numeric matrix of target-cohort predictors.
@@ -577,24 +590,26 @@ BRIERi.eta = function(
 #' @param beta.external A (p+1) x M matrix of external model coefficients.
 #'   The first row is the intercept; remaining rows are predictor coefficients.
 #' @param family A string: "gaussian", "binomial", or "poisson".
-#' @param multi.method A string: "ind", "PCA", "stacking", or "stacking.c".
+#' @param multi.method A string: "ind", "PCA", "stacking", "stacking.c", or
+#'   "stacking.r".
 #' @param optim.args A list of arguments passed to \code{optim()} when using
 #'   stacking with binomial or Poisson families. See \code{\link{stacking_binomial}}
 #'   and \code{\link{stacking_poisson}} for available options.
 #' @param pca.var Retained for backward compatibility; unused since the
 #'   PCstacking option was removed.
 #'
-#' @return A list with three elements:
+#' @return A list with four elements (\code{external.pca} is always \code{NULL}):
 #' \describe{
 #'   \item{beta.external}{The external coefficient matrix. For \code{"PCA"} this
 #'     is a (p+1) x 1 aggregated coefficient vector; for \code{"ind"} and both
 #'     stacking methods it is the original input, since those combine on the
 #'     prediction scale rather than the coefficient scale.}
 #'   \item{y.external}{The n x M' matrix of external linear predictions on the
-#'     response scale, where M' = 1 for \code{"PCA"}, \code{"stacking"} and
-#'     \code{"stacking.c"}, and M' = M for \code{"ind"}.}
-#'   \item{stack}{The stacking report under \code{"stacking"} and
-#'     \code{"stacking.c"}. For the free gaussian solve it is the
+#'     response scale, where M' = 1 for \code{"PCA"} and the three stacking
+#'     methods, and M' = M for \code{"ind"}.}
+#'   \item{stack}{The stacking report under \code{"stacking"},
+#'     \code{"stacking.c"} and \code{"stacking.r"}. For the free and the ridge
+#'     gaussian solve it is the
 #'     \code{stack_weights()} record (weights, conditioning before and after
 #'     equilibration, truncated directions); for binomial and poisson it carries
 #'     the weights and \code{optim()}'s convergence code; for the constrained
@@ -639,7 +654,11 @@ calcExtY <- function(
     w <- prcomp(t(bb) %*% bb)$rotation[, 1]
     beta.external <- beta.external %*% abs(w)
   }
-  pred <- X %*% beta.external[-1, , drop = FALSE] + beta.external[1, ]
+  ## Each model's own intercept goes to its own column. Until 2026-11-29 this was
+  ## `X %*% beta.external[-1, ] + beta.external[1, ]`, which recycles the
+  ## intercepts down the rows of the n x M matrix: with several external models
+  ## whose intercepts differ, most predictions got another model's intercept.
+  pred <- sweep(X %*% beta.external[-1, , drop = FALSE], 2, beta.external[1, ], "+")
   y.external <- ginv_link(pred, family)
   if (multi.method == "stacking") {
     optim.args$Y <- y.external
@@ -681,6 +700,26 @@ calcExtY <- function(
     y.external <- y.external %*% w
   } else if (multi.method == "stacking.c") {
     stack.info <- stack_weights_response(y.external, y, family = family)
+    w <- stack.info$weights
+    y.external <- y.external %*% w
+  } else if (multi.method == "stacking.r") {
+    ## Ridge stacking. Gaussian: on the Gram of "stacking" (G = Y'Y, h = Y'y),
+    ## shrunk towards zero by the empirical Bayes penalty of the gaussian
+    ## marginal likelihood; the outcome's second moment on that scale is y'y.
+    ## Binomial and poisson: on the likelihood of "stacking" (mu = Y w), shrunk
+    ## towards equal weights by the empirical Bayes penalty of the Laplace
+    ## approximation (stack_weights_ridge_response).
+    if (family == "gaussian") {
+      stack.info <- stack_weights(
+        as.matrix(crossprod(y.external)),
+        as.numeric(crossprod(y.external, y)),
+        ridge = TRUE,
+        n = length(y),
+        yy = sum(as.numeric(y)^2)
+      )
+    } else {
+      stack.info <- stack_weights_ridge_response(y.external, y, family = family)
+    }
     w <- stack.info$weights
     y.external <- y.external %*% w
   }

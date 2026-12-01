@@ -8,16 +8,19 @@
 #'   For binomial criteria these should be probabilities in \eqn{[0, 1]};
 #'   for Poisson, non-negative rates.
 #' @param y A numeric vector of observed outcomes (same length as \code{pred}).
+#'   Used as given: for a \code{\link{BRIERs}} model with a Gaussian outcome,
+#'   standardize it by the mean and standard deviation of its own set first.
 #' @param criteria A string specifying the criterion. One of:
 #'   \itemize{
 #'     \item \code{"gaussian.mspe"}: mean squared prediction error.
-#'     \item \code{"gaussian.rsq"}: coefficient of determination.
-#'     \item \code{"binomial.dev"}: binomial deviance.
+#'     \item \code{"gaussian.rsq"}: squared Pearson correlation between
+#'       prediction and outcome.
+#'     \item \code{"binomial.dev"}: mean binomial deviance per observation.
 #'     \item \code{"binomial.mcfrsq"}: McFadden's R-squared.
 #'     \item \code{"binomial.tjursq"}: Tjur's R-squared (mean prediction
 #'       gap between positives and negatives).
 #'     \item \code{"binomial.auc"}: area under the ROC curve.
-#'     \item \code{"poisson.dev"}: Poisson deviance.
+#'     \item \code{"poisson.dev"}: mean Poisson deviance per observation.
 #'   }
 #'
 #' @return A numeric scalar: the value of the criterion.

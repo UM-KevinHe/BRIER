@@ -6,12 +6,15 @@
 \usage{
 BRIERi.selection(
   object,
-  criteria = c("gcv", "AIC", "BIC", "Cp", "gaussian.mspe", "gaussian.rsq",
+  criteria = c("gcv", "AIC", "HQIC", "BIC", "gaussian.mspe", "gaussian.rsq",
     "binomial.dev", "binomial.mcfrsq", "binomial.tjursq", "binomial.auc", "poisson.dev"),
   X.val = NULL,
   y.val = NULL,
   n = NULL,
-  var.y = NULL
+  res.var = c("known", "estimated"),
+  y.var = NULL,
+  h2 = 0,
+  ...
 )
 }
 \arguments{
@@ -20,7 +23,7 @@ BRIERi.selection(
 \item{criteria}{A string specifying the selection criterion. One of:
 \itemize{
 \item Information criteria (training data):
-\code{"gcv"}, \code{"AIC"}, \code{"BIC"}, \code{"Cp"}.
+\code{"AIC"}, \code{"HQIC"}, \code{"BIC"}, \code{"gcv"}.
 \item Validation criteria (held-out data):
 \code{"gaussian.mspe"}, \code{"gaussian.rsq"},
 \code{"binomial.dev"}, \code{"binomial.mcfrsq"},
@@ -34,11 +37,26 @@ Required for validation criteria.}
 \item{y.val}{A numeric response vector for validation (length n_val).
 Required for validation criteria.}
 
-\item{n}{Optional integer. Sample size to use for information criteria
-(AIC, BIC, Cp, gcv). Defaults to \code{length(object$y)}.}
+\item{n}{Optional integer. Sample size to use for the information
+criteria. Defaults to \code{length(object$y)}.}
 
-\item{var.y}{Optional numeric. Response variance to use for Gaussian Cp.
-Defaults to \code{var(object$y)}.}
+\item{res.var}{For a Gaussian outcome under \code{"AIC"}, \code{"HQIC"} or
+\code{"BIC"}: how the residual variance enters the criterion.
+\code{"known"} (default) takes it as \code{y.var * (1 - h2)}.
+\code{"estimated"} estimates it in each model as the mean squared error,
+which gives the classical \code{log(mspe)} form; that form fails when
+there are more predictors than samples. No effect for a binomial or
+Poisson outcome.}
+
+\item{y.var}{Optional numeric. Variance of the outcome, used when
+\code{res.var = "known"}. Defaults to \code{var(object$y)}.}
+
+\item{h2}{Proportion of the outcome variance explained by the predictors
+(the SNP heritability when the predictors are genotypes), at least 0 and
+below 1. Used when \code{res.var = "known"}. Defaults to 0.}
+
+\item{...}{Not used. It is here so that a call with the earlier argument
+\code{var.y} stops with a message naming \code{y.var}.}
 }
 \value{
 An object of class \code{c("BRIER.selection", "BRIER")} which extends
@@ -49,13 +67,34 @@ the input \code{object} with the following added elements:
 \item{eta.min.index}{The corresponding row index in \code{eta.grid}.}
 \item{lambda.min}{The lambda value minimising the criterion at \code{eta.min}.}
 \item{lambda.min.index}{The corresponding lambda index.}
-\item{eta.lambda}{A data.frame summarising the optimal lambda for each eta.}
+\item{eta.lambda}{A data.frame summarising the optimal lambda for each eta.
+Its columns \code{eta.at.max} and \code{lambda.at.end} flag a row whose
+eta is the largest value searched, or whose best lambda is the last one
+of its path: a pick with either flag may improve on a wider grid.}
 }
 }
 \description{
 Selects the optimal eta combination and lambda value from a fitted
 \code{BRIERi} object using either information criteria computed on the
 training data, or held-out validation data.
+}
+\details{
+The information criteria are
+\deqn{IC = fit + \kappa \, df / n,}
+with \eqn{\kappa = 2} (\code{"AIC"}), \eqn{2 \log \log n}
+(\code{"HQIC"}) and \eqn{\log n} (\code{"BIC"}). The degrees of freedom
+\eqn{df} are the count of nonzero coefficients (or the trace of the fit made
+with \code{df.method}) divided by \eqn{1 + \sum \eta}. The fit term is the
+mean deviance for a binomial or Poisson outcome. For a Gaussian outcome it
+is \eqn{mspe / (y.var (1 - h2))} with \code{res.var = "known"} and
+\eqn{\log(mspe)} with \code{res.var = "estimated"}, where \eqn{mspe} is
+the residual sum of squares divided by \eqn{n}. With the default
+\code{h2 = 0} the residual variance is taken as the variance of the
+outcome, which is too large when the predictors explain much of it, so the
+criterion then leans to smaller models.
+
+The earlier criterion \code{"Cp"} was removed: it is \code{"AIC"} with
+\code{res.var = "known"}.
 }
 \examples{
 \dontrun{
@@ -67,7 +106,7 @@ fit <- BRIERi(
 )
 
 # information criterion
-sel <- BRIERi.selection(fit, criteria = "BIC")
+sel <- BRIERi.selection(fit, criteria = "HQIC")
 
 # validation
 sel.val <- BRIERi.selection(

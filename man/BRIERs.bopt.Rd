@@ -9,16 +9,16 @@ BRIERs.bopt(
   XtX,
   family = c("gaussian", "binomial", "poisson"),
   beta.external = rep(0, nrow(sumstats)),
-  multi.method = c("ind", "PCA", "stacking", "stacking.c"),
+  multi.method = c("ind", "PCA", "stacking", "stacking.c", "stacking.r"),
   optim.args = list(),
-  criteria = c("Cp", "GIC", "pseu.val", "gaussian.mspe", "gaussian.rsq", "binomial.dev",
-    "binomial.mcfrsq", "binomial.tjursq", "binomial.auc", "poisson.dev"),
+  criteria = c("AIC", "HQIC", "BIC", "pseu.val", "gaussian.mspe", "gaussian.rsq",
+    "binomial.dev", "binomial.mcfrsq", "binomial.tjursq", "binomial.auc", "poisson.dev"),
   X.val = NULL,
   y.val = NULL,
   XtX.val = NULL,
   sumstats.val = NULL,
   TN = NULL,
-  h2 = NULL,
+  h2 = 0,
   bounds = NULL,
   init.grid = NULL,
   init.points = 10L,
@@ -30,6 +30,7 @@ BRIERs.bopt(
   verbose = TRUE,
   pca.var = 0.8,
   dedup.cor = 0.9,
+  stack.cov = NULL,
   ...
 )
 }
@@ -45,26 +46,30 @@ BRIERs.bopt(
 intercept row.}
 
 \item{multi.method}{External aggregation strategy: "ind", "PCA", "stacking",
-or "stacking.c".}
+"stacking.c", or "stacking.r" (ridge stacking, which needs \code{TN}).}
 
-\item{optim.args}{A list of control arguments for the stacking optimizer.}
+\item{optim.args}{Not used: summary-level stacking is solved in closed form.
+Kept so that the signature parallels \code{\link{BRIERi.bopt}}.}
 
 \item{criteria}{Selection criterion, as in \code{\link{BRIERs.selection}}.
-Summary criteria are "Cp", "GIC" (need \code{TN}) and "pseu.val";
+Summary criteria are "AIC", "HQIC", "BIC" (need \code{TN}) and "pseu.val";
 validation criteria require \code{X.val} and \code{y.val}.}
 
 \item{X.val, y.val}{Held-out validation data, required for validation
-criteria. \code{X.val} must already be standardized, and \code{y.val} must
-also be standardized when \code{family = "gaussian"}, because BRIER.S
-returns standardized coefficients and nothing is standardized internally.}
+criteria. \code{X.val} must already be standardized by its own moments,
+and \code{y.val} too when \code{family = "gaussian"}, because BRIER.S
+returns standardized coefficients and nothing is standardized internally.
+A warning is given when they are clearly not standardized.}
 
 \item{XtX.val, sumstats.val}{Optional held-out LD matrix and summary
 statistics used by \code{"pseu.val"}. Default to the fitting \code{XtX}
 and \code{sumstats}.}
 
-\item{TN}{Training cohort sample size, required for "Cp" and "GIC".}
+\item{TN}{Training cohort sample size, required for "AIC", "HQIC" and "BIC"
+and for \code{multi.method = "stacking.r"}.}
 
-\item{h2}{Optional heritability estimate for "Cp" and "GIC". Defaults to 0.}
+\item{h2}{Heritability of the outcome for "AIC", "HQIC" and "BIC", at least 0
+and below 1. Defaults to 0.}
 
 \item{bounds}{A named list of length-2 numeric vectors giving the search box
 for each eta. Defaults to \code{c(0, 10)} per external model.}
@@ -93,6 +98,10 @@ reduction; retained for backward compatibility and unused.}
 before the search starts, keeping the first occurrence of each
 near-identical set. \code{NULL} or \code{NA} disables the step. See
 \code{\link{dedupExternals}}.}
+
+\item{stack.cov}{Optional M x M covariance matrix of the external scores,
+used as the stacking Gram matrix by the stacking methods. See
+\code{\link{BRIERs}}.}
 
 \item{...}{Further arguments passed to \code{\link{BRIERs.eta}}.}
 }

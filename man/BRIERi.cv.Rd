@@ -10,7 +10,7 @@ BRIERi.cv(
   family = c("gaussian", "binomial", "poisson"),
   eta.list = c(0, exp(seq(log(0.1), log(10), length.out = 20))),
   beta.external = rep(0, ncol(X) + 1),
-  multi.method = c("ind", "PCA", "stacking", "stacking.c"),
+  multi.method = c("ind", "PCA", "stacking", "stacking.c", "stacking.r"),
   optim.args = list(),
   ...,
   nfolds = 5,
@@ -27,7 +27,7 @@ BRIERi.cv(
 \arguments{
 \item{X}{A numeric matrix of predictors (n x p).}
 
-\item{y}{A numeric response vector of length n.}
+\item{y}{A numeric response: a vector of length n or a one-column matrix.}
 
 \item{family}{A string specifying the response distribution: "gaussian",
 "binomial", or "poisson".}
@@ -40,7 +40,8 @@ all external models with a warning.}
 ((p+1) x M). Must include the intercept as the first row.}
 
 \item{multi.method}{A string specifying how to combine multiple external
-models: "ind", "PCA", "stacking", or "stacking.c". See \code{\link{BRIERi}}.}
+models: "ind", "PCA", "stacking", "stacking.c", or "stacking.r". See
+\code{\link{BRIERi}}.}
 
 \item{optim.args}{A list of arguments passed to \code{optim()} when using
 stacking with binomial or Poisson families.}

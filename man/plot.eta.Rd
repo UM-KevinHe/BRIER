@@ -79,7 +79,7 @@ A list with the following elements:
 otherwise \code{NULL}.}
 \item{summary.df}{A \code{data.frame} with one row per eta combination,
 containing eta values, the criterion name, the metric, and the
-empirical 95\\% CI bounds (\code{NA} when no bootstrap or in
+empirical 95 percent CI bounds (\code{NA} when no bootstrap or in
 selection-criterion mode).}
 \item{bootstrap.mat}{The bootstrap replicate matrix (validation mode with
 bootstrap), or \code{NULL} otherwise.}
@@ -93,7 +93,7 @@ function of the integration weight \eqn{\eta}. Operates in two modes:
 \describe{
 \item{Selection-criterion mode}{When \code{X} is not supplied, the
 function plots the per-eta optimum of the selection criterion stored
-in \code{object$eta.lambda} (e.g. CV error, BIC, GIC). This requires
+in \code{object$eta.lambda} (e.g. CV error, BIC, HQIC). This requires
 that \code{object} has been processed by \code{\link{BRIERi.cv}},
 \code{\link{BRIERi.selection}}, \code{\link{BRIERs.selection}}, or
 \code{\link{BRIERfull.selection}}.}

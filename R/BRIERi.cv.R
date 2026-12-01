@@ -5,7 +5,7 @@
 #' cross-validated error (cve).
 #'
 #' @param X A numeric matrix of predictors (n x p).
-#' @param y A numeric response vector of length n.
+#' @param y A numeric response: a vector of length n or a one-column matrix.
 #' @param family A string specifying the response distribution: "gaussian",
 #'   "binomial", or "poisson".
 #' @param eta.list A list of numeric vectors (one per external model) specifying
@@ -14,7 +14,8 @@
 #' @param beta.external A numeric matrix of external model coefficients
 #'   ((p+1) x M). Must include the intercept as the first row.
 #' @param multi.method A string specifying how to combine multiple external
-#'   models: "ind", "PCA", "stacking", or "stacking.c". See \code{\link{BRIERi}}.
+#'   models: "ind", "PCA", "stacking", "stacking.c", or "stacking.r". See
+#'   \code{\link{BRIERi}}.
 #' @param optim.args A list of arguments passed to \code{optim()} when using
 #'   stacking with binomial or Poisson families.
 #' @param ... Additional arguments passed to \code{BRIERi.eta}.
@@ -81,7 +82,8 @@ BRIERi.cv <- function(
   X, y, family = c("gaussian", "binomial", "poisson"),
   eta.list = c(0, exp(seq(log(0.1), log(10), length.out = 20))), 
   beta.external = rep(0, ncol(X) + 1),
-  multi.method = c("ind", "PCA", "stacking", "stacking.c"), optim.args = list(),
+  multi.method = c("ind", "PCA", "stacking", "stacking.c", "stacking.r"),
+  optim.args = list(),
   ...,
   nfolds = 5, fold = NULL, seed = NULL,
   returnY = FALSE, trace = FALSE,
@@ -96,7 +98,7 @@ BRIERi.cv <- function(
 
   # -- Validation of y --
   if (is.data.frame(y)) { y <- as.matrix(y) }
-  if (is.vector(y)) { y <- matrix(y) }
+  if (length(dim(y)) != 2L) { y <- matrix(as.vector(y)) }
   if (ncol(y) > 1) { stop("y must be a vector or a single column matrix.", call. = FALSE) }
   if (any(is.na(y))) { stop("Missing data (NA's) detected in y.", call. = FALSE) }
 

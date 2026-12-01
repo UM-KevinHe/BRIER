@@ -57,7 +57,7 @@ test_that("every selection sets lambda.min.index from eta.lambda (the invariant 
   d <- make_sel_case()
   for (s in list(
     d$sel,
-    suppressMessages(BRIERi.selection(d$fit, criteria = "Cp")),
+    suppressMessages(BRIERi.selection(d$fit, criteria = "AIC")),
     suppressMessages(BRIERi.selection(d$fit, criteria = "gaussian.rsq", X.val = d$Xv, y.val = d$yv))
   )) {
     el <- s$eta.lambda

@@ -517,3 +517,45 @@ test_that("BRIERs.bopt accepts stacking.c and searches a single eta", {
   expect_equal(sum(fit$stack$weights), 1, tolerance = 1e-8)
   expect_s3_class(fit, "BRIER.bopt")
 })
+
+# -- every external model keeps its own intercept (2026-11-29) ----------------
+# calcExtY added the intercept row to the n x M matrix of predictions by plain
+# recycling, which runs down the rows: with several external models whose
+# intercepts differ, most predictions received another model's intercept. One
+# external model, or equal intercepts (all zero, as for standardized data), were
+# never affected.
+
+test_that("each external model's prediction carries its own intercept", {
+  set.seed(401)
+  n <- 7; p <- 4
+  X <- matrix(rnorm(n * p), n, p)
+  y <- rnorm(n)
+  B <- rbind(c(10, 20, 30), matrix(rnorm(p * 3), p, 3))
+  right <- sweep(X %*% B[-1, ], 2, B[1, ], "+")
+  got <- calcExtY(X, y, B, family = "gaussian", multi.method = "ind")$y.external
+  expect_equal(unname(got), unname(right), tolerance = 1e-12)
+  # one model at a time gives the same columns
+  for (k in 1:3) {
+    one <- calcExtY(X, y, B[, k, drop = FALSE], family = "gaussian", multi.method = "ind")$y.external
+    expect_equal(drop(one), drop(right[, k]), tolerance = 1e-12)
+  }
+  # binomial: the intercept is inside the link
+  yb <- rbinom(n, 1, 0.5)
+  Bb <- rbind(c(-1, 0.5, 2), B[-1, ])
+  gotb <- calcExtY(X, yb, Bb, family = "binomial", multi.method = "ind")$y.external
+  expect_equal(unname(gotb), unname(stats::plogis(sweep(X %*% Bb[-1, ], 2, Bb[1, ], "+"))), tolerance = 1e-12)
+})
+
+test_that("stacking uses each model's own intercept", {
+  set.seed(402)
+  n <- 200; p <- 10
+  X <- matrix(rnorm(n * p), n, p)
+  b <- rnorm(p, 0, 0.5)
+  y <- 50 + drop(X %*% b) + rnorm(n)
+  B <- rbind(c(50, 40, 65), cbind(b, b + rnorm(p, 0, 0.3), b + rnorm(p, 0, 0.3)))
+  Y <- sweep(X %*% B[-1, ], 2, B[1, ], "+")
+  ext <- calcExtY(X, y, B, family = "gaussian", multi.method = "stacking")
+  w <- BRIER:::stack_weights(crossprod(Y), as.numeric(crossprod(Y, y)))$weights
+  expect_equal(ext$stack$weights, w, tolerance = 1e-10)
+  expect_equal(drop(ext$y.external), drop(Y %*% w), tolerance = 1e-10)
+})

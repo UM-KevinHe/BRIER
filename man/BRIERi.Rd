@@ -10,7 +10,7 @@ BRIERi(
   family = c("gaussian", "binomial", "poisson"),
   eta.list = c(0, exp(seq(log(0.1), log(10), length.out = 20))),
   beta.external = rep(0, ncol(X) + 1),
-  multi.method = c("ind", "PCA", "stacking", "stacking.c"),
+  multi.method = c("ind", "PCA", "stacking", "stacking.c", "stacking.r"),
   optim.args = list(),
   ...,
   trace = FALSE,
@@ -24,7 +24,7 @@ BRIERi(
 \arguments{
 \item{X}{A numeric matrix of predictors (n x p) for the target cohort.}
 
-\item{y}{A numeric response vector of length n.}
+\item{y}{A numeric response: a vector of length n or a one-column matrix.}
 
 \item{family}{A string specifying the response distribution: "gaussian",
 "binomial", or "poisson".}
@@ -50,6 +50,13 @@ the aggregate is a convex combination of the external models. Weights may
 be exactly zero, which names the models that were dropped. Note that the
 constraint removes the freedom the free solve uses to absorb a scale
 mismatch, so put the externals on a common scale first.
+\item \code{"stacking.r"}: ridge stacking, with the penalty set by
+empirical Bayes from the target data (no validation data, no tuning).
+For \code{family = "gaussian"} the stacking weights are shrunk towards
+zero; for binomial and poisson they are shrunk towards equal weights
+(the average of the external predictions), because an all-zero weight
+vector is not a valid probability or rate. See
+\code{\link{stack_weights_ridge_response}}.
 }}
 
 \item{optim.args}{A list of arguments passed to \code{optim()} when using
@@ -93,12 +100,14 @@ PCA or stacking aggregation).}
 \item{null.dev}{The null deviance.}
 \item{external.dedup}{The de-duplication record, or \code{NULL} when nothing
 was removed.}
-\item{stack}{The stacking report under \code{"stacking"} and
-\code{"stacking.c"}: the weights, and for the free gaussian solve the
-conditioning of the stacking Gram matrix before and after equilibration
-plus how many directions were truncated; for the constrained solve the
-KKT residual, the iteration count and the objective value. \code{NULL}
-for other methods.}
+\item{stack}{The stacking report under \code{"stacking"},
+\code{"stacking.c"} and \code{"stacking.r"}: the weights, and for the
+free gaussian solve the conditioning of the stacking Gram matrix before
+and after equilibration plus how many directions were truncated; for the
+constrained solve the KKT residual, the iteration count and the objective
+value; for ridge stacking also the empirical Bayes penalty and the
+effective number of external models (\code{penalty}, \code{df}).
+\code{NULL} for other methods.}
 \item{external.pca}{Always \code{NULL}. Retained so that objects written
 before the PCstacking option was removed still read back.}
 }

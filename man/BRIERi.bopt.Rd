@@ -9,14 +9,16 @@ BRIERi.bopt(
   y,
   family = c("gaussian", "binomial", "poisson"),
   beta.external = rep(0, ncol(X) + 1),
-  multi.method = c("ind", "PCA", "stacking", "stacking.c"),
+  multi.method = c("ind", "PCA", "stacking", "stacking.c", "stacking.r"),
   optim.args = list(),
-  criteria = c("gcv", "AIC", "BIC", "Cp", "gaussian.mspe", "gaussian.rsq",
+  criteria = c("gcv", "AIC", "HQIC", "BIC", "gaussian.mspe", "gaussian.rsq",
     "binomial.dev", "binomial.mcfrsq", "binomial.tjursq", "binomial.auc", "poisson.dev"),
   X.val = NULL,
   y.val = NULL,
   n = NULL,
-  var.y = NULL,
+  res.var = c("known", "estimated"),
+  y.var = NULL,
+  h2 = 0,
   bounds = NULL,
   init.grid = NULL,
   init.points = 10L,
@@ -34,7 +36,7 @@ BRIERi.bopt(
 \arguments{
 \item{X}{A numeric matrix of predictors (n x p).}
 
-\item{y}{A numeric response vector of length n.}
+\item{y}{A numeric response: a vector of length n or a one-column matrix.}
 
 \item{family}{A string: "gaussian", "binomial", or "poisson".}
 
@@ -42,19 +44,25 @@ BRIERi.bopt(
 with the intercept in the first row.}
 
 \item{multi.method}{External aggregation strategy: "ind", "PCA", "stacking",
-or "stacking.c". Passed to \code{\link{BRIERi}}'s external reduction, which is
-computed once and reused across every evaluation.}
+"stacking.c", or "stacking.r". Passed to \code{\link{BRIERi}}'s external
+reduction, which is computed once and reused across every evaluation.}
 
 \item{optim.args}{A list of control arguments for the stacking optimizer.}
 
 \item{criteria}{Selection criterion, as in \code{\link{BRIERi.selection}}.
-Information criteria ("gcv", "AIC", "BIC", "Cp") need no held-out data;
+Information criteria ("gcv", "AIC", "HQIC", "BIC") need no held-out data;
 validation criteria require \code{X.val} and \code{y.val}.}
 
 \item{X.val, y.val}{Held-out validation data, required for validation criteria.}
 
-\item{n, var.y}{Optional overrides for the sample size and response variance
-used by the information criteria.}
+\item{n}{Optional override for the sample size used by the information
+criteria.}
+
+\item{res.var, y.var, h2}{The residual variance of a Gaussian outcome under
+"AIC", "HQIC" or "BIC", as in \code{\link{BRIERi.selection}}:
+\code{res.var = "known"} (default) takes it as \code{y.var * (1 - h2)},
+with \code{y.var} defaulting to \code{var(y)} and \code{h2} to 0;
+\code{res.var = "estimated"} uses the \code{log(mspe)} form.}
 
 \item{bounds}{A named list of length-2 numeric vectors giving the search box
 for each eta, for example \code{list(eta_1 = c(0, 10))}. Defaults to

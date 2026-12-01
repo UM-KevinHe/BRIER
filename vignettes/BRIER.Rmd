@@ -35,13 +35,13 @@ Despite these advances, prediction performance remains limited in clinically und
 
 ## 1.2 Key Modules
 
-`BRIER` implements a flexible Bregman-divergence based integration framework to improve prediction of complex traits in a target local cohort by leveraging information from external sources under diverse data-availability settings. The framework is implemented through three principled module functions, `BRIER.FULL`, `BRIER.I`, and `BRIER.S`. Below, we briefly describe the setting for which each function is designed and provide worked examples illustrating their use.
+`BRIER` implements a flexible Bregman-divergence based integration framework to improve prediction of complex traits in a target local cohort by leveraging information from external sources under diverse data-availability settings. The framework is implemented through three principled module functions, `BRIERfull()`, `BRIERi()`, and `BRIERs()`. Below, we briefly describe the setting for which each function is designed and provide worked examples illustrating their use.
 
-`BRIER.FULL` is designed for settings in which **individual-level data** are available in both the target cohort and the external cohort. In particular, both the outcome \(y\) and predictor matrix \(X\) are observed for samples from each data source.
+`BRIERfull()` is designed for settings in which **individual-level data** are available in both the target cohort and the external cohort. In particular, both the outcome \(y\) and predictor matrix \(X\) are observed for samples from each data source.
 
-`BRIER.I` is designed for settings in which **individual-level data** are available in the target cohort, but the external sources do not share raw data and instead provide only **pre-trained models** (e.g., published PRS weights, penalized regression coefficients). Such settings commonly arise in applications such as predicting binary disease status using gene expression profiles \citep{li2024_drugresponse}, or constructing genetic prognostic models for time-to-event outcomes \citep{wang2023_coxkl}.
+`BRIERi()` is designed for settings in which **individual-level data** are available in the target cohort, but the external sources do not share raw data and instead provide only **pre-trained models** (e.g., published PRS weights, penalized regression coefficients). Such settings commonly arise in applications such as predicting binary disease status using gene expression profiles [@li2024_drugresponse], or constructing genetic prognostic models for time-to-event outcomes [@wang2023_coxkl].
 
-`BRIER.S` is designed for settings where only summary statistics (e.g. GWAS summary statistics and LD matrix) are available in both target and external cohorts. This module is particularly useful for constructing predictors such as polygenic risk scores (PRS) \citep{li2022_bright} from GWAS summary statistics, or genetically regulated expression (GReX) models from eQTL summary statistics \citep{zhang2022_summit}.
+`BRIERs()` is designed for settings where the target cohort provides only **summary statistics** (e.g. GWAS summary statistics and an LD matrix) and the external sources provide **pre-trained models** (coefficients). This module is particularly useful for constructing predictors such as polygenic risk scores (PRS) [@li2022_bright] from GWAS summary statistics, or genetically regulated expression (GReX) models from eQTL summary statistics [@zhang2022_summit].
 
 We provide a flowchart outlining the `BRIER` pipeline and its major components.
 
@@ -54,33 +54,35 @@ We provide a flowchart outlining the `BRIER` pipeline and its major components.
 - **Flexibility to integrate external information according to different data access and privacy constraints**
   `BRIER` flexibly integrates external information with target data across a wide range of data-availability scenarios, including individual-level data, summary statistics, and pre-trained external models.
 - **Support various distribution families from complex traits**  
-  `BRIER` supports a wide range of distribution families to accommodate continuous, binomial, count, and time-to-event outcomes.
+  `BRIER` supports the Gaussian, binomial, and Poisson families to accommodate continuous, binary, and count outcomes.
 - **A suite of hyperparameter tuning tools.**  
   Provide information-criterion based hyperparameter tuning for core modeling functions (`BRIERi.selection`, and `BRIERs.selection`) without requiring an independent validation set.
 - **Integration of multiple external models.**  
-  Ensemble-based weighting of multiple external models enables scalable integration of multiple information sources without inflating the hyperparameter space, substantially reducing computational burden.
+  The argument `multi.method` offers five ways to use several external models: a separate integration weight for each model (`"ind"`), a principal component combination (`"PCA"`), and three stacking combinations (`"stacking"`, `"stacking.c"`, `"stacking.r"`). The combined options keep a single integration weight, so the hyperparameter space does not grow with the number of external models.
 
 In addition, `BRIER` includes several features designed to improve practical usability in genetic applications:
 
-- **Improved computational efficiency.**  
+- **Efficient computation.**  
   Core components are fully optimized using Rcpp and support multi-core parallel computing, resulting in substantial runtime improvements for large-scale genetic analyses.
-- **Support for imputed genotype data.**  
-  The `calLD` module directly processes imputed genotype data in BGEN files to generate sparse LD matrices.
-- **Precomputed ancestry-specific LD panels.**  
-  Built-in LD reference panels for major global ancestries (EUR, AFR, EAS, SAS, AMR) are provided in both hg19 and hg38 genomic builds.
+- **LD matrix calculation.**  
+  `calLD()` computes a sparse, optionally block-structured, LD matrix from a genotype matrix in memory.
+- **Ancestry-specific LD blocks.**  
+  LD block definitions (Berisa and Pickrell) for AFR, EAS, and EUR, in both hg19 and hg38 genomic builds, are available through `getLDB()`. LD reference panels are not shipped with the package: public panels are converted with `convertLDref()`.
 - **Model interpretability.**  
   A collection of downstream analysis and visualization tools is provided to facilitate evaluation and biological interpretation of fitted models.
 
 
 # 2. Installation {#sec-install}
 
-`BRIER` requires the following R packages: `Rcpp`,`RcppArmadillo`, `Matrix`, `pROC`. These can be installed with
+`BRIER` requires the following R packages: `Rcpp`, `RcppArmadillo`, `Matrix`, `ggplot2`, `pROC`, `quadprog`, `rlang`. These can be installed with
 ```{r, echo = TRUE, eval = FALSE}
 install.packages(
-    c("Rcpp", "RcppArmadillo", "Matrix", "BEDMatrix", "pROC"),
+    c("Rcpp", "RcppArmadillo", "Matrix", "ggplot2", "pROC", "quadprog", "rlang"),
     dependencies = TRUE
 )
 ```
+
+Two optional packages are needed only by specific functions: `rBayesianOptimization` by the Bayesian optimization functions (`BRIERfull.bopt()`, `BRIERi.bopt()`, `BRIERs.bopt()`), and the Bioconductor package `rhdf5` by `convertLDref()`.
 
 The package can then be installed from GitHub using:
 ```{r, echo = TRUE, eval = FALSE}
@@ -100,12 +102,12 @@ When individual-level data are available for both the target cohort and one or m
 To use `BRIERfull()`, users need to provide:
 
 - a pooled individual-level predictor design matrix `X` containing observations from both the target and external cohorts;
-- a phenotype or outcome vector `y` for all observations in the pooled data;
-- an indicator vector `cohort` specifying the which cohort each observation belongs to;
-- a list of tuning parameters `eta.list`, specifying the degree of information transferred from each external cohort. If a single vector is provided, it is automatically replicated across multiple external cohorts;
+- a phenotype or outcome vector `y` (a vector or a one-column matrix) for all observations in the pooled data;
+- an indicator vector `cohort` specifying which cohort each observation belongs to;
+- a list of tuning parameters `eta.list`, with one numeric vector of candidate values per external cohort, specifying the degree of information transferred from each external cohort. If a single vector is provided instead of a list, it is replicated across the external cohorts with a warning;
 - model specification arguments, such as the outcome family `family` and penalty type `penalty`.
 
-`BRIERfull()` currently supports continuous, binary, count, and time-to-event outcomes through Gaussian, Binomial, Poisson, and Cox regression models. Users should restrict the analysis to predictors that are shared across the target and external cohorts. 
+`BRIERfull()` currently supports continuous, binary, and count outcomes through Gaussian, binomial, and Poisson regression models. Users should restrict the analysis to predictors that are shared across the target and external cohorts. 
 
 In this section, we provide a toy example illustrating the use of `BRIERfull()` with the built-in dataset `Data_BRIERfull`.
 
@@ -140,15 +142,16 @@ index <- c(rep(0, length(y0)), rep(1, length(y1)), rep(2, length(y2)))
 The function `BRIERfull()` fits a sequence of weighted generalized linear models that jointly models individual-level data from the target cohort and external cohort(s) through a list of integration weight $\eta$. Larger values of $\eta$ allow the model to integrate more information from the external cohort. The user should rely on prior knowledge or problem-specific considerations to determine an appropriate range of $\eta$'s.
 
 ```{r, echo = TRUE, eval = FALSE}
+eta.grid <- c(0, exp(seq(log(0.1), log(10), length.out = 10)))
 fit <- BRIERfull(
-  X, y, cohort = index, 
-  eta.list = c(0, exp(seq(log(0.1), log(10), length.out = 10)))
+  X, y, cohort = index,
+  eta.list = list(eta.grid, eta.grid)   # one grid per external cohort
   )
 ```
 
 ## 3.3 Hyperparameters tuning
 
-The \texttt{BRIER} framework involves two classes of hyperparameters: the regularization parameter $\lambda$ and the integration weights $\{\eta_m\}_{m=1}^M$. For the regularization parameter $\lambda$, we adopt the classic regularization path strategy implemented in package \texttt{ncvreg} \citep{Breheny2011_ncvreg}, and provide a data-driven sequence of $\lambda$ for each $\eta$ value.
+The `BRIER` framework involves two classes of hyperparameters: the regularization parameter $\lambda$ and the integration weights $\{\eta_m\}_{m=1}^M$. For the regularization parameter $\lambda$, we adopt the classic regularization path strategy implemented in package `ncvreg` [@Breheny2011_ncvreg], and provide a data-driven sequence of $\lambda$ for each $\eta$ value.
 
 Tuning the integration weights $\eta$ is more challenging due to the heterogeneity between the target and external data sources. `BRIER` provides two strategies for tuning $\eta$: grid search and Bayesian optimization, implemented through the `rBayesianOptimization` package. In this tutorial, we illustrate hyperparameter tuning using grid search. Additional details and examples for Bayesian optimization are provided in [Appendix: Selection of integration weight using Bayesian Optimization](Appendix_BayesianOptimization.html).
 
@@ -170,6 +173,8 @@ The function `plot.eta` can be used to guide and visualize the selection of the 
 The figure below displays a heatmap of predictive performance (here, MSPE for a Gaussian outcome) evaluated on the validation set as a joint function of $\eta_1$ and $\eta_2$. The optimal integration weight is identified as the combination $(\eta_1, \eta_2)$ that minimizes the evaluation criterion.
 
 ```{r, echo = TRUE, eval = FALSE}
+library(ggplot2)
+
 out <- plot.eta(fit)
 head(out$summary.df)
 #       eta_1 eta_2      criteria   metric metric.lo metric.hi
@@ -212,13 +217,21 @@ External individual-level data are often inaccessible due to privacy regulations
 
 To use `BRIERi()`, users need to provide:
 
-- an individual-level predictor design matrix `X` from both the target cohort;
-- a phenotype or outcome vector `y` from both the target cohort;
+- an individual-level predictor design matrix `X` from the target cohort;
+- a phenotype or outcome vector `y` (a vector or a one-column matrix) from the target cohort;
 - a matrix of external coefficient estimates `beta.external`, where each column corresponds to one external model. The coefficient vector should include an intercept estimate;
-- a list of tuning parameters `eta.list`, specifying the degree of information transferred from each external cohort. If a single vector is provided, it is automatically replicated across multiple external cohorts;
+- a list of tuning parameters `eta.list`, with one numeric vector of candidate values per external model, specifying the degree of information transferred from each external model. If a single vector is provided instead of a list, it is replicated across the external models with a warning;
 - model specification arguments, such as the outcome family `family` and penalty type `penalty`.
 
-In this section, we provide a toy example illustrating the integration of a single external model using `BRIERi()` with the built-in dataset `Data_BRIERi`. To integrate multiple external models, `BRIERi()` provides several combination strategies through the argument `multi.method`, including direct use of multiple external models, principal component analysis (PCA)-based combination, and stacking-based combination. Details are provided in [Appendix: Integration of Multiple External Models](Appendix_Multiple.html).
+In this section, we provide a toy example illustrating the integration of a single external model using `BRIERi()` with the built-in dataset `Data_BRIERi`. To integrate multiple external models, `BRIERi()` provides five combination strategies through the argument `multi.method`:
+
+- `"ind"` (default): each external model keeps its own integration weight;
+- `"PCA"`: the external models are combined through the first principal component of their coefficients;
+- `"stacking"`: the external models are combined with stacking weights estimated from the target data;
+- `"stacking.c"`: stacking with weights that are non-negative and sum to one;
+- `"stacking.r"`: ridge stacking with an empirical Bayes penalty, for a large panel of external models. For a binary or count outcome the weights are shrunk towards equal weights rather than towards zero.
+
+Whatever the strategy, near-identical external models are removed first (argument `dedup.cor`, 0.9 by default; `NULL` turns the step off). A large panel can also be screened beforehand with `screenExternals()`. Details are provided in [Appendix: Integration of Multiple External Models](Appendix_Multiple.html).
 
 ## 4.1 Data format and preprocessing
 
@@ -240,15 +253,15 @@ The function `BRIERi()` fits a sequence of generalized linear models on the exte
 
 ```{r, echo = TRUE, eval = FALSE}
 fit <- BRIERi(
-  X, y, 
-  beta.external = beta.external, 
-  eta.list = c(0, exp(seq(log(0.1), log(10), length.out = 10)))
+  X, y,
+  beta.external = beta.external,
+  eta.list = list(c(0, exp(seq(log(0.1), log(10), length.out = 10))))
 )
 ```
 
 ## 4.3 Hyperparameters tuning
 
-The \texttt{BRIER} framework involves two classes of hyperparameters: the regularization parameter $\lambda$ and the integration weights $\{\eta_m\}_{m=1}^M$. For the regularization parameter $\lambda$, we adopt the classic regularization path strategy implemented in package \texttt{ncvreg} \citep{Breheny2011_ncvreg}, and provide a data-driven sequence of $\lambda$ for each $\eta$ value.
+The `BRIER` framework involves two classes of hyperparameters: the regularization parameter $\lambda$ and the integration weights $\{\eta_m\}_{m=1}^M$. For the regularization parameter $\lambda$, we adopt the classic regularization path strategy implemented in package `ncvreg` [@Breheny2011_ncvreg], and provide a data-driven sequence of $\lambda$ for each $\eta$ value.
 
 Tuning the integration weights $\eta$ is more challenging due to the heterogeneity between the target and external data sources. `BRIER` provides two strategies for tuning $\eta$: grid search and Bayesian optimization, implemented through the `rBayesianOptimization` package. In this tutorial, we illustrate hyperparameter tuning using grid search. Additional details and examples for Bayesian optimization are provided in [Appendix: Selection of integration weight using Bayesian Optimization](Appendix_BayesianOptimization.html).
 
@@ -256,8 +269,8 @@ For grid search, `BRIERi` provides three criterion to evaluate each candidate pa
 
 ```{r, echo = TRUE, eval = FALSE}
 fit <- BRIERi.cv(
-  X, y, beta.external = beta.external, 
-  eta.list = c(0, exp(seq(log(0.1), log(10), length.out = 10))), 
+  X, y, beta.external = beta.external,
+  eta.list = list(c(0, exp(seq(log(0.1), log(10), length.out = 10)))),
   seed = 1
 )
 # Best eta: 5.995 
@@ -276,13 +289,25 @@ fit <- BRIERi.selection(
 # Best lambda: 0.181
 ```
 
-For continuous, binary, and count outcomes, users can also utilize information-based criteria to tune the optimal hyperparameters \((\eta, \lambda)\). We implemented Bayesian information criteria (BIC), Mallow's $C_p$ ($C_p$), and generalized cross validation (GCV;). The required arguments of different tuning methods are summarized in the table below. Detailed formula of information criteria is summarized in [Appendix: Information Criteria for Hyper-parameter Tuning](Appendix_IC.html).
+For continuous, binary, and count outcomes, users can also utilize information-based criteria to tune the optimal hyperparameters \((\eta, \lambda)\) on the training data, without a validation set. `BRIERi.selection()` implements three information criteria of the same form,
 
-Based on simulation studies with continuous and binary outcomes, we recommend `Cp` when no validation set is available: it came closest to selection on a validation set, while `BIC` keeps too few predictors when the target and external populations differ.
+$$\text{IC} = \text{fit term} + \kappa \, \frac{df}{n},$$
+
+where $\kappa = 2$ for the Akaike information criterion (`criteria = "AIC"`), $\kappa = 2 \log(\log n)$ for the Hannan-Quinn information criterion (`criteria = "HQIC"`), and $\kappa = \log n$ for the Bayesian information criterion (`criteria = "BIC"`). Here $n$ is the sample size (argument `n`, by default the training sample size), and $df$ is the number of nonzero coefficients divided by $1 + \sum_m \eta_m$. Two other definitions of the degrees of freedom can be requested when the model is fitted, through the argument `df.method` (`"active"`, the default, `"divergence"`, or `"lqa"`).
+
+The fit term depends on the outcome family:
+
+- Gaussian outcome, `res.var = "known"` (default): the training mean squared error (the residual sum of squares divided by $n$) divided by the residual variance `y.var * (1 - h2)`. `y.var` is the variance of the outcome (by default the variance of the training outcome), and `h2` is the share of the outcome variance explained by the predictors (default 0).
+- Gaussian outcome, `res.var = "estimated"`: the logarithm of the training mean squared error. This option fails when there are more predictors than samples, because the residual sum of squares goes to zero along the path.
+- Binary and count outcomes: the mean deviance. The arguments `res.var`, `y.var`, and `h2` have no effect.
+
+Generalized cross-validation (`criteria = "gcv"`) is also available, and it is the default when `criteria` is omitted. Detailed formula of information criteria is summarized in [Appendix: Information Criteria for Hyper-parameter Tuning](Appendix_IC.html).
+
+When no validation set is available we recommend `"HQIC"`: across our simulations and real data it stayed closest to selection on a validation set. `"AIC"` keeps more predictors and `"BIC"` fewer.
 
 ```{r, echo = TRUE, eval = FALSE}
 fit <- BRIERi.selection(
-  fit, criteria = "Cp"
+  fit, criteria = "AIC"
 )
 ```
 
@@ -298,26 +323,26 @@ out$plot
        alt="Mean squared prediction error on the validation set as a function of eta"
        style="width:49%;" />
   <img src="../man/figures/line.eta_ext1_BRIERi_BIC.png"
-       alt="Bayesian information riterion as a function of eta"
+       alt="Bayesian information criterion as a function of eta"
        style="width:49%;" />
 </div>
 
 
-# 5. `BRIERs`: modeling using summary level target and external data {#sec-BRIERs}
+# 5. `BRIERs`: modeling with summary-level target data and trained external models {#sec-BRIERs}
 
-When only summary statistics are available for the target and external cohorts, `BRIER.S` provides a flexible framework for integrating target and external information using Bregman divergence. The most common source of such summary statistics is marginal GWAS analyses of the trait of interest and `BRIERs` model the polygenic risk of the trait of interest.
+When only summary statistics are available for the target cohort and the external sources provide trained prediction models, `BRIERs()` provides a flexible framework for integrating target and external information using Bregman divergence. The most common source of such summary statistics is marginal GWAS analyses of the trait of interest and `BRIERs` model the polygenic risk of the trait of interest.
 
 To use `BRIERs()`, users need to provide:
 
 - A data frame `sumstats` of marginal correlation estimate from the target cohort;
 - A sparse matrix `XtX` of correlation (LD) matrix from the target cohort; 
 - a matrix of external coefficient estimates `beta.external`, where each column corresponds to one external model. The coefficient vector should not include an intercept estimate;
-- a list of tuning parameters `eta.list`, specifying the degree of information transferred from each external cohort. If a single vector is provided, it is automatically replicated across multiple external cohorts;
+- a list of tuning parameters `eta.list`, with one numeric vector of candidate values per external model, specifying the degree of information transferred from each external model. If a single vector is provided instead of a list, it is replicated across the external models with a warning;
 - model specification arguments, such as the outcome family `family` and penalty type `penalty`.
 
-We note that if only GWAS summary statistics or marginal correlation are available from external cohorts, users should train a joint model directly from summary-level data. `BRIER.S` currently supports modeling of continous, binary, and count outcomes.
+We note that if only GWAS summary statistics or marginal correlation are available from external cohorts, users should train a joint model directly from summary-level data. `BRIERs()` currently supports modeling of continuous, binary, and count outcomes.
 
-In this section, we provide a toy example illustrating the integration of a single external model using `BRIERs()` with the built-in dataset `Data_BRIERs`. To integrate multiple external models, `BRIERs()` provides several combination strategies through the argument `multi.method`, including direct use of multiple external models, principal component analysis (PCA)-based combination, and stacking-based combination. Details are provided in [Appendix: Integration of Multiple External Models](Appendix_Multiple.html). 
+In this section, we provide a toy example illustrating the integration of a single external model using `BRIERs()` with the built-in dataset `Data_BRIERs`. To integrate multiple external models, `BRIERs()` takes the same five values of the argument `multi.method` as `BRIERi()` ([Section 4](#sec-BRIERi)): `"ind"` (default), `"PCA"`, `"stacking"`, `"stacking.c"`, and `"stacking.r"`. In `BRIERs()`, `"stacking.r"` needs the training (GWAS) sample size `TN`. The optional argument `stack.cov` supplies a covariance matrix of the external scores, used in place of the LD matrix of the fit to compute the stacking weights. As in `BRIERi()`, near-identical external models are removed first (argument `dedup.cor`, 0.9 by default), and a large panel can be screened beforehand with `screenExternals()`. Details are provided in [Appendix: Integration of Multiple External Models](Appendix_Multiple.html).
 
 ## 5.1 Data format and preprocessing
 
@@ -350,25 +375,25 @@ The function `BRIERs()` fits a sequence of generalized linear models on the exte
 fit <- BRIERs(
   sumstats = summary, 
   XtX = XtX.list$XtX, 
-  beta.external = beta.external, 
+  beta.external = beta.external,
   family = "gaussian",
-  eta.list = c(0, exp(seq(log(0.1), log(10), length.out = 10)))
+  eta.list = list(c(0, exp(seq(log(0.1), log(10), length.out = 10))))
 )
 ```
 
 ## 5.3 Hyperparameters tuning
 
-The \texttt{BRIER} framework involves two classes of hyperparameters: the regularization parameter $\lambda$ and the integration weights $\{\eta_m\}_{m=1}^M$. For the regularization parameter $\lambda$, we adopt the classic regularization path strategy implemented in package \texttt{ncvreg} \citep{Breheny2011_ncvreg}, and provide a data-driven sequence of $\lambda$ for each $\eta$ value.
+The `BRIER` framework involves two classes of hyperparameters: the regularization parameter $\lambda$ and the integration weights $\{\eta_m\}_{m=1}^M$. For the regularization parameter $\lambda$, we adopt the classic regularization path strategy implemented in package `ncvreg` [@Breheny2011_ncvreg], and provide a data-driven sequence of $\lambda$ for each $\eta$ value.
 
 Tuning the integration weights $\eta$ is more challenging due to the heterogeneity between the target and external data sources. `BRIER` provides two strategies for tuning $\eta$: grid search and Bayesian optimization, implemented through the `rBayesianOptimization` package. In this tutorial, we illustrate hyperparameter tuning using grid search. Additional details and examples for Bayesian optimization are provided in [Appendix: Selection of integration weight using Bayesian Optimization](Appendix_BayesianOptimization.html).
 
 For grid search, `BRIERs` provides two criterion to evaluate each candidate pair of hyperparameters $(\eta, \lambda)$: evaluation on an independent validation set, and information-based criteria. 
 
-The function `BRIERs.selection()` can select the optimal hyperparameters if an independent validation set is provided. We note that since `BRIERs()` generate standardized coefficient, it is highly recommended to standardized predictors and outcome in the validation and testing data set before hyperparameter tuning. Below displays an example of using MSPE as evaluation metric for continuous outcome. Additional evaluation metrics for different outcomes are provided in the [Appendix: Distribution Family and Evaluation Metrics](Appendix_Distr.html).  
+The function `BRIERs.selection()` can select the optimal hyperparameters if an independent validation set is provided. We note that `BRIERs()` generates coefficients on the standardized scale, with no intercept, and that `BRIERs.selection()`, `predict()`, and `evalMetric()` use the validation and testing data as given: they do not standardize them. Users should therefore standardize the predictors of each data set by its own means and standard deviations beforehand (never by those of the training set), and a Gaussian outcome by its own mean and standard deviation. `BRIERs.selection()` gives a warning when the validation data do not look standardized. Below displays an example of using MSPE as evaluation metric for continuous outcome. Additional evaluation metrics for different outcomes are provided in the [Appendix: Distribution Family and Evaluation Metrics](Appendix_Distr.html).  
 
 ```{r, echo = TRUE, eval = FALSE}
-X_val <- standardize_X(data$target$validation$X)[[1]]
-y_val <- standardize_X(as.matrix(data$target$validation$y))[[1]]
+X_val <- standardize_X(data$target$validation$X)$standardized
+y_val <- standardize_X(as.matrix(data$target$validation$y))$standardized
 fit <- BRIERs.selection(
   fit, criteria = "gaussian.mspe", 
   X.val = X_val,
@@ -378,20 +403,26 @@ fit <- BRIERs.selection(
 # Best lambda: 0.011 
 ```
 
-When an independent validation set is not available, users may rely on information-based criteria to tune the optimal hyperparameters \((\eta, \lambda)\). We implemented Generalized information criteria (GIC; specified by argument `criteria = "GIC"`), Mallow's $C_p$ ($C_p$; specified by argument `criteria = "Cp"`), and pseudo-validation (GCV; specified by argument `criteria = "pseu.val"`). The required arguments of different tuning methods are summarized in the table below. Detailed formula of information criteria is summarized in [Appendix: Information Criteria for Hyper-parameter Tuning](Appendix_IC.html).
+When an independent validation set is not available, users may rely on information-based criteria to tune the optimal hyperparameters \((\eta, \lambda)\) from the summary statistics alone. `BRIERs.selection()` implements three information criteria of the same form,
 
-Based on extensive simulation studies and real-data applications, we recommend $Cp$ or $GIC$, as it consistently achieves better predictive performance.
+$$\text{IC} = \left(b^\top R \, b - 2 \, b^\top r\right) + \kappa \, (1 - h^2) \, \frac{df}{TN},$$
+
+where $b$ is the coefficient vector, $R$ the LD matrix, $r$ the vector of marginal correlations of the target cohort, and $df$ the number of nonzero coefficients divided by $1 + \sum_m \eta_m$, as in `BRIERi.selection()`. $TN$ is the training (GWAS) sample size (argument `TN`, required for these three criteria), and $h^2$ is the share of the outcome variance explained by the predictors, for example the SNP heritability (argument `h2`, default 0). The penalty weight is $\kappa = 2$ for the Akaike information criterion (`criteria = "AIC"`), $\kappa = 2 \log(\log TN)$ for the Hannan-Quinn information criterion (`criteria = "HQIC"`), and $\kappa = \log TN$ for the Bayesian information criterion (`criteria = "BIC"`). `"AIC"` is the default when `criteria` is omitted.
+
+Pseudo-validation (`criteria = "pseu.val"`) is also available. It requires the LD matrix `XtX` and the summary statistics `sumstats`, and it ignores `TN` and `h2`. Detailed formula of information criteria is summarized in [Appendix: Information Criteria for Hyper-parameter Tuning](Appendix_IC.html).
+
+When no validation set is available we recommend `"HQIC"`: across our simulations and real data it stayed closest to selection on a validation set. `"AIC"` keeps more predictors and `"BIC"` fewer.
 
 ```{r, echo = TRUE, eval = FALSE}
 fit <- BRIERs.selection(
-  fit, criteria = "GIC", 
+  fit, criteria = "BIC",
   TN = nrow(X), h2 = 0.2
 )
 # Best eta: 10 
 # Best lambda: 0.045  
 ```
 
-The function `plot.eta` can be used to guide and visualize the selection of the optimal integration weight $\eta$ based on predictive performance under different evaluation metrics from an independent validation set, or based on information-criterion values. The left panel displays the predictive performance (here, MSPE for a Gaussian outcome) evaluated on the validation set as a function of $\eta$, while the right panel shows the corresponding information-criterion curve (e.g., GIC). The optimal integration weight is identified as the value of $\eta$ that minimizes (or maximizes, depending on the metric) the evaluation criterion.
+The function `plot.eta` can be used to guide and visualize the selection of the optimal integration weight $\eta$ based on predictive performance under different evaluation metrics from an independent validation set, or based on information-criterion values. The left panel displays the predictive performance (here, MSPE for a Gaussian outcome) evaluated on the validation set as a function of $\eta$, while the right panel shows the corresponding information-criterion curve (e.g., BIC). The optimal integration weight is identified as the value of $\eta$ that minimizes (or maximizes, depending on the metric) the evaluation criterion.
 
 ```{r, echo = TRUE, eval = FALSE}
 out <- plot.eta(fit)
@@ -403,18 +434,18 @@ out$plot
        alt="Mean squared prediction error on the validation set as a function of eta"
        style="width:49%;" />
   <img src="../man/figures/line.eta_ext1_BRIERs_GIC.png"
-       alt="Generalized information criterion as a function of eta"
+       alt="Bayesian information criterion as a function of eta"
        style="width:49%;" />
 </div>
 
 
 # 6. Downstream Analysis {#sec-downstream}
 
-We provide a suite of functions for evaluating the predictive performance of fitted `BRIER` models. To accommodate complex outcomes from different distribution families, a comprehensive set of evaluation metrics is supported, including predictive deviance for general outcomes, AUC for binary outcomes, and C-index for survival outcomes. Additional details are provided in the [Appendix: Distribution Family and Evaluation Metrics](Appendix_Distr.html). We illustrate the usage of this plotting functions using fitted BRIER models from summary statistics using `BRIERs()`
+We provide a suite of functions for evaluating the predictive performance of fitted `BRIER` models. To accommodate complex outcomes from different distribution families, a comprehensive set of evaluation metrics is supported, including predictive deviance for general outcomes and AUC for binary outcomes. Additional details are provided in the [Appendix: Distribution Family and Evaluation Metrics](Appendix_Distr.html). We illustrate the usage of this plotting functions using fitted BRIER models from summary statistics using `BRIERs()`
 
 ## 6.1 Evaluation of `BRIER` model {#sec-eval}
 
-We introduce several functions for evaluating the predictive performance of fitted models. For complex outcome from different distribution family, we provide comprehensive evaluation metrics to evaluate `BRIER` performance, for example, predictive deviance, AUC (binary outcomes), and C-index (survival outcomes). Additional details are provided in the [Appendix: Distribution Family and Evaluation Metrics](Appendix_Distr.html).  
+We introduce several functions for evaluating the predictive performance of fitted models. For complex outcome from different distribution family, we provide comprehensive evaluation metrics to evaluate `BRIER` performance, for example, predictive deviance and AUC (binary outcomes). Additional details are provided in the [Appendix: Distribution Family and Evaluation Metrics](Appendix_Distr.html).  
 
 ### Visualizing predictive performance as a function of integration weight $\eta$
 
@@ -424,7 +455,7 @@ For a single external cohort, `plot.eta()` returns a `ggplot2` object in which t
 
 For multiple external cohorts ($M > 1$), the integration weight becomes a vector $(\eta_1, \ldots, \eta_M)$ and a one-dimensional curve is no longer adequate. In this case, `plot.eta` does not return a `ggplot2` object and instead outputs a summary table of evaluation metrics across all candidate $\eta$ combinations. Users can visualize these results using standard heatmap tools (e.g., `ggplot2::geom_tile`, `lattice::levelplot`, or `graphics::image`) to identify regions of the $\eta$-space that yield the best predictive accuracy.
 
-In genetic applications such as polygenic risk score (PRS) evaluation, outcomes often need to be adjusted for environmental or clinical confounders prior to assessment. In these settings, users may pass a `data.frame` to the `covar.data` argument containing the testing-set phenotype together with relevant covariates, and specify the trait and confounder column names. The `standardize.data` option controls whether the phenotype is standardized after confounder adjustment. To further reduce variability in performance estimates introduced by sampling, `plot.eta` supports bootstrap resampling, which yields more stable estimates of predictive accuracy and a corresponding uncertainty band around the $\eta$-curve.
+In genetic applications such as polygenic risk score (PRS) evaluation, outcomes often need to be adjusted for environmental or clinical confounders prior to assessment. In these settings, users may pass a `data.frame` to the `covar.data` argument containing the testing-set phenotype together with relevant covariates, and specify the trait and confounder column names. With `standardize.data = TRUE`, the predictors `X` and, for a Gaussian outcome, the phenotype (after confounder adjustment) are standardized within each evaluated subset, by the moments of that subset. To further reduce variability in performance estimates introduced by sampling, `plot.eta` supports bootstrap resampling, which yields more stable estimates of predictive accuracy and a corresponding uncertainty band around the $\eta$-curve.
 
 Taken together, the $\eta$-curve clarifies how varying degrees of external information transfer affect predictive performance on the target population. It provides a visual summary of cross-cohort heterogeneity and helps practitioners gauge the appropriate degree of information borrowing for their application.
 
@@ -444,11 +475,12 @@ beta.external <- data$beta.external[, 1]
 fit <- BRIERs(
   sumstats = summary, 
   XtX = XtX.list$XtX, 
-  beta.external = beta.external, 
-  eta.list = c(0, exp(seq(log(0.1), log(10), length.out = 10)))
+  beta.external = beta.external,
+  family = "gaussian",
+  eta.list = list(c(0, exp(seq(log(0.1), log(10), length.out = 10))))
 )
-X_val <- standardize_X(data$target$validation$X)[[1]]
-y_val <- standardize_X(as.matrix(data$target$validation$y))[[1]]
+X_val <- standardize_X(data$target$validation$X)$standardized
+y_val <- standardize_X(as.matrix(data$target$validation$y))$standardized
 fit <- BRIERs.selection(
   fit, criteria = "gaussian.mspe", 
   X.val = X_val,
@@ -501,11 +533,12 @@ beta.external <- data$beta.external[, 3]
 fit <- BRIERs(
   sumstats = summary, 
   XtX = XtX.list$XtX, 
-  beta.external = beta.external, 
-  eta.list = c(0, exp(seq(log(0.1), log(10), length.out = 10)))
+  beta.external = beta.external,
+  family = "gaussian",
+  eta.list = list(c(0, exp(seq(log(0.1), log(10), length.out = 10))))
 )
-X_val <- standardize_X(data$target$validation$X)[[1]]
-y_val <- standardize_X(as.matrix(data$target$validation$y))[[1]]
+X_val <- standardize_X(data$target$validation$X)$standardized
+y_val <- standardize_X(as.matrix(data$target$validation$y))$standardized
 fit <- BRIERs.selection(
   fit, criteria = "gaussian.mspe", 
   X.val = X_val,
@@ -548,8 +581,8 @@ out$plot
 A tuned fit already contains the target-only model: the `eta = 0` fit, with its own best `lambda` from the same selection. `subsetEta()` returns it as a selection object, so it is predicted and evaluated like the integrated model. Comparing the two on the testing set shows what borrowing from the external information added.
 
 ```{r eval = FALSE}
-X_test <- standardize_X(data$target$testing$X)[[1]]
-y_test <- standardize_X(as.matrix(data$target$testing$y))[[1]]
+X_test <- standardize_X(data$target$testing$X)$standardized
+y_test <- standardize_X(as.matrix(data$target$testing$y))$standardized
 target.only <- subsetEta(fit, eta = 0)
 evalMetric(predict(target.only, X_test), y_test, "gaussian.rsq")   # target-only
 evalMetric(predict(fit, X_test), y_test, "gaussian.rsq")           # integrated BRIER
@@ -637,25 +670,4 @@ out$plot
 ![Bar plot of selection frequencies for the top predictors](../man/figures/bar.importance_ext1_BRIERs.png){width=50%}
 
 
-## 6.3 PRS stratification {#sec-prs_strat}
-
-The `plot.strat` function visualizes the discriminative power of each fitted model by stratifying testing-set samples according to predicted risk and comparing their observed outcome distributions. Specifically, samples are partitioned into a high-risk group and a low-risk group based on user-specified upper and lower percentile cut-offs (e.g., the top 40% and bottom 40%) of the predicted values from the target-only model, the external-only model, and the integrated `BRIER` model. The resulting density plots overlay the observed outcome distributions of the two strata for each model, providing a direct visual comparison of how well each model separates samples with different underlying outcomes. To quantify this separation, the difference between the median observed outcomes of the upper and lower strata is reported in the panel title; larger values indicate stronger discrimination.
-
-```{r, echo = TRUE, eval = FALSE}
-out <- plot.strat(  
-  fit, 
-  lower = 0.4, upper = 0.4,
-  X = data$target$validation$X, covar.data = data$target$validation$y, 
-  standardize.data = TRUE
-  )
-out$plot
-```
-
-![Density plot of testing-set outcome distributions stratified by prediction percentile for BRIER models](../man/figures/density_testing_stratification.png){width=50%}
-
-
-## 6.4 Performing TWAS on trait of interest {#sec-TWAS}
-
-
-
-
+# References

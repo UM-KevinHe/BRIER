@@ -21,16 +21,19 @@ probabilities for binomial, positive rates for poisson.}
 
 \item{family}{One of "gaussian", "binomial", "poisson".}
 
-\item{w_init}{Optional starting weights; defaults to equal weights.}
+\item{w_init}{Optional starting weights of the projected gradient; defaults
+to equal weights.}
 
-\item{kkt_tol}{Stopping tolerance on the KKT residual.}
+\item{kkt_tol}{Stopping tolerance on the KKT residual of the projected
+gradient.}
 
 \item{eps}{Clamp keeping binomial probabilities inside \code{[eps, 1 - eps]}
 and poisson rates above \code{eps}, so the loss stays finite at the boundary.}
 }
 \value{
 A list with \code{weights}, \code{constrained} (always \code{TRUE}),
-\code{fitted}, \code{value}, \code{kkt} and \code{iters}.
+\code{fitted}, \code{value}, \code{kkt} and \code{iters} (0 for the
+exact solve).
 }
 \description{
 The simplex-constrained counterpart of \code{\link{stacking_gaussian}},
@@ -53,9 +56,12 @@ Losses and their gradients, with \eqn{\partial Q/\partial w_k =
 }
 
 Each loss is convex in \eqn{\mu} and \eqn{\mu} is linear in \eqn{w}, so the
-problem is convex on the simplex and the projected-gradient solution is the
-global optimum, certified by the KKT residual rather than by a stalled
-objective.
+problem is convex on the simplex. The gaussian loss is quadratic and is
+solved exactly (\code{\link{.constrained_quadratic}}); the binomial and
+poisson losses are solved by projected gradient
+(\code{\link{.constrained_solve}}). Either way the KKT residual of the
+returned weights is reported, and a warning is given when it shows that the
+solve did not converge.
 
 A softmax reparameterisation \eqn{w_k = e^{\alpha_k}/\sum_j e^{\alpha_j}}
 reaches the same optimum and was used to derive these gradients independently;

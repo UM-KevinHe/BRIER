@@ -66,7 +66,7 @@ bash scripts/01_download.sh
 
 1. Keep primary tumours with expression and TMB, one per patient.
 2. Keep genes with no missing values, a mean log2 expression above 1, and nonzero variance in every cohort. Of these, keep the 2,000 with the largest average within-cohort variance across LUSC's 12 comparison cancers, so no target data are used to choose genes.
-3. Split LUSC once into training (288), validation (96) and test (97) tumours. Standardize genes and outcome with the training mean and standard deviation, and compute the summary statistics and gene correlation matrix from the training tumours.
+3. Split LUSC once into training (288), validation (96) and test (97) tumours. Standardize genes and outcome within each set, by that set's own mean and standard deviation (never the training ones for the validation and test tumours), and compute the summary statistics and gene correlation matrix from the training tumours.
 4. Split each external cohort 80 / 20 and fit a lasso on its 80%, with $\lambda$ chosen on its own 20%. These coefficients are the external models given to `BRIERi()` and `BRIERs()`.
 
 ```{r}
@@ -97,7 +97,7 @@ model_BRIERi = BRIERi(
   eta.list = list(eta_vec, eta_vec),
   beta.external = rbind(0, beta_external),        # first row: the intercept slot
   multi.method = "ind",
-  dedup.cor = NULL,
+  dedup.cor = NULL,                               # NULL: no removal of near-identical externals (default 0.9)
   penalty = "LASSO",
   ncores = 4
 )
@@ -116,7 +116,7 @@ model_BRIERs = BRIERs(
   eta.list = list(eta_vec, eta_vec),
   beta.external = beta_external,
   multi.method = "ind",
-  dedup.cor = NULL,
+  dedup.cor = NULL,                               # as above: both externals are kept
   penalty = "LASSO",
   ncores = 4
 )
@@ -167,7 +167,7 @@ out_box = plot.box(
 out_box$plot          # target only (eta = 0), each external alone, BRIERi
 ```
 
-On the single split above, test $R^2$ is 0.044 for the target-only lasso, 0.066 and 0.026 for the LUAD and BLCA models alone, and 0.052, 0.049 and 0.106 for `BRIERi`, `BRIERs` and `BRIERfull`.
+On the single split above, test $R^2$ is 0.046 for the target-only lasso, 0.061 and 0.030 for the LUAD and BLCA models alone, and 0.054, 0.055 and 0.109 for `BRIERi`, `BRIERs` and `BRIERfull`.
 
 One split of 97 test tumours is noisy. The figures below, from the method paper, keep the training tumours of this split fixed and redraw the validation and test tumours 100 times; each module is re-tuned on every validation draw. Shown are test Pearson $R^2$ (left) and MSPE (right) for the target-only model (LUSC), each external model alone (LUAD, BLCA), and the three modules:
 

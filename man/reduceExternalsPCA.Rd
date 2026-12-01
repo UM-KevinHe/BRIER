@@ -37,9 +37,9 @@ weights on the input models.}
 \description{
 Projects a panel of external coefficient vectors onto the leading directions
 of its singular value decomposition, keeping components until \code{pca.var}
-of the variance is covered. This is the first half of
-\code{multi.method = "stacking.c"}, whose second half combines the retained
-components by stacking.
+of the variance is covered. This is a stand-alone utility left from the
+removed PCstacking option; no fitting function calls it
+(\code{multi.method = "stacking.c"} is constrained stacking).
 }
 \details{
 Screened external panels stay highly redundant with one another even after

@@ -8,9 +8,9 @@
 #      published external models routinely carries near-copies of itself. A
 #      repeated source cannot add information, and it makes the stacking Gram
 #      singular, so the second copy is dropped and the first occurrence kept.
-#   2. PRINCIPAL-COMPONENT REDUCTION, requested with multi.method = "stacking.c".
-#      The survivors still overlap heavily, so the panel is projected onto its
-#      leading directions and those are combined instead of the raw models.
+#   2. PRINCIPAL-COMPONENT REDUCTION, a stand-alone utility (reduceExternalsPCA).
+#      It was the first half of the PCstacking option, which was removed; no
+#      fitter calls it. (multi.method = "stacking.c" is constrained stacking.)
 #
 # Both work on the coefficient vectors alone. Neither touches y, X, or the LD
 # matrix, so neither can leak held-out information into the fit.
@@ -251,9 +251,9 @@ dedupExternals <- function(
 #'
 #' Projects a panel of external coefficient vectors onto the leading directions
 #' of its singular value decomposition, keeping components until \code{pca.var}
-#' of the variance is covered. This is the first half of
-#' \code{multi.method = "stacking.c"}, whose second half combines the retained
-#' components by stacking.
+#' of the variance is covered. This is a stand-alone utility left from the
+#' removed PCstacking option; no fitting function calls it
+#' (\code{multi.method = "stacking.c"} is constrained stacking).
 #'
 #' Screened external panels stay highly redundant with one another even after
 #' exact duplicates are removed, so combining all of them means solving a system

@@ -4,7 +4,15 @@
 \alias{calcExtXtY}
 \title{Compute external XtY predictions and aggregate multiple external models}
 \usage{
-calcExtXtY(XtX, XtY, beta.external, multi.method, pca.var = 0.8)
+calcExtXtY(
+  XtX,
+  XtY,
+  beta.external,
+  multi.method,
+  pca.var = 0.8,
+  TN = NULL,
+  stack.cov = NULL
+)
 }
 \arguments{
 \item{XtX}{A p x p sparse LD reference matrix.}
@@ -14,24 +22,33 @@ calcExtXtY(XtX, XtY, beta.external, multi.method, pca.var = 0.8)
 \item{beta.external}{A p x M matrix of external model coefficients
 (no intercept).}
 
-\item{multi.method}{A string: "ind", "PCA", "stacking", or "stacking.c".}
+\item{multi.method}{A string: "ind", "PCA", "stacking", "stacking.c", or
+"stacking.r".}
 
 \item{pca.var}{Retained for backward compatibility; unused since the
 PCstacking option was removed.}
+
+\item{TN}{Training (GWAS) sample size, required for \code{"stacking.r"}.}
+
+\item{stack.cov}{Optional M x M covariance matrix of the external scores,
+used as the stacking Gram matrix in place of
+\code{t(beta.external) \%*\% XtX \%*\% beta.external}. See
+\code{\link{BRIERs}}.}
 }
 \value{
-A list with three elements:
+A list with four elements (\code{external.pca} is always \code{NULL}):
 \describe{
-\item{beta.external}{The external coefficient matrix. For \code{"PCA"},
-\code{"stacking"} and \code{"stacking.c"} this is a p x 1 aggregated
-coefficient vector; for \code{"ind"} it is the original input.}
+\item{beta.external}{The external coefficient matrix. For \code{"PCA"} and
+the three stacking methods this is a p x 1 aggregated coefficient
+vector; for \code{"ind"} it is the original input.}
 \item{XtY.external}{A p x M' matrix of external XtY predictions, where
-M' = 1 for \code{"PCA"}, \code{"stacking"} and \code{"stacking.c"}, and
-M' = M for \code{"ind"}.}
-\item{stack}{For \code{"stacking"} and \code{"stacking.c"}, the record
-returned by \code{stack_weights()}: the weights, whether the constraint
-was imposed, the conditioning of the stacking Gram matrix before and after
-equilibration, how many directions were truncated, and the KKT residual.
+M' = 1 for \code{"PCA"} and the three stacking methods, and M' = M for
+\code{"ind"}.}
+\item{stack}{For the three stacking methods, the record returned by
+\code{stack_weights()}: the weights, whether the constraint was imposed,
+the conditioning of the stacking Gram matrix before and after
+equilibration, how many directions were truncated, the KKT residual, and
+the ridge penalty and effective number of external models.
 \code{NULL} otherwise.}
 }
 }
@@ -43,8 +60,10 @@ combined prediction. Aggregation is controlled by \code{multi.method}:
 first principal component of the normalised external coefficients,
 \code{"stacking"} learns optimal stacking weights by minimising the
 summary-statistic least-squares criterion using \code{XtX} and \code{XtY},
-and \code{"stacking.c"} minimises that same quadratic under the constraint
-that the weights are non-negative and sum to one.
+\code{"stacking.c"} minimises that same quadratic under the constraint
+that the weights are non-negative and sum to one, and \code{"stacking.r"}
+is ridge stacking: the weights of that quadratic shrunk towards zero, with
+the penalty set by empirical Bayes (see \code{\link{BRIERs}}).
 }
 \details{
 Used internally by \code{\link{BRIERs}}, but exposed for users who want to

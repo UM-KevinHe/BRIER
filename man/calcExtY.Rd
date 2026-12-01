@@ -24,7 +24,8 @@ The first row is the intercept; remaining rows are predictor coefficients.}
 
 \item{family}{A string: "gaussian", "binomial", or "poisson".}
 
-\item{multi.method}{A string: "ind", "PCA", "stacking", or "stacking.c".}
+\item{multi.method}{A string: "ind", "PCA", "stacking", "stacking.c", or
+"stacking.r".}
 
 \item{optim.args}{A list of arguments passed to \code{optim()} when using
 stacking with binomial or Poisson families. See \code{\link{stacking_binomial}}
@@ -34,17 +35,18 @@ and \code{\link{stacking_poisson}} for available options.}
 PCstacking option was removed.}
 }
 \value{
-A list with three elements:
+A list with four elements (\code{external.pca} is always \code{NULL}):
 \describe{
 \item{beta.external}{The external coefficient matrix. For \code{"PCA"} this
 is a (p+1) x 1 aggregated coefficient vector; for \code{"ind"} and both
 stacking methods it is the original input, since those combine on the
 prediction scale rather than the coefficient scale.}
 \item{y.external}{The n x M' matrix of external linear predictions on the
-response scale, where M' = 1 for \code{"PCA"}, \code{"stacking"} and
-\code{"stacking.c"}, and M' = M for \code{"ind"}.}
-\item{stack}{The stacking report under \code{"stacking"} and
-\code{"stacking.c"}. For the free gaussian solve it is the
+response scale, where M' = 1 for \code{"PCA"} and the three stacking
+methods, and M' = M for \code{"ind"}.}
+\item{stack}{The stacking report under \code{"stacking"},
+\code{"stacking.c"} and \code{"stacking.r"}. For the free and the ridge
+gaussian solve it is the
 \code{stack_weights()} record (weights, conditioning before and after
 equilibration, truncated directions); for binomial and poisson it carries
 the weights and \code{optim()}'s convergence code; for the constrained
@@ -59,12 +61,15 @@ prediction. Aggregation is controlled by \code{multi.method}: \code{"ind"}
 keeps each model independent, \code{"PCA"} aggregates via the first
 principal component of the normalised external coefficients,
 \code{"stacking"} learns optimal stacking weights from the target data via
-family-specific likelihood maximisation, and \code{"stacking.c"} learns those
-same weights under the constraint that they are non-negative and sum to one.
+family-specific likelihood maximisation, \code{"stacking.c"} learns those
+same weights under the constraint that they are non-negative and sum to one,
+and \code{"stacking.r"} shrinks the stacking weights by a ridge whose
+penalty is set by empirical Bayes (towards zero for gaussian, towards equal
+weights for binomial and poisson).
 }
 \details{
 Used internally by \code{\link{BRIERi}}, \code{\link{BRIERi.cv}}, and
-\code{\link{BRIERfull}}, but exposed for users who want to compute external
+\code{\link{BRIERi.bopt}}, but exposed for users who want to compute external
 predictions independently of the BRIER fitting framework.
 }
 \examples{

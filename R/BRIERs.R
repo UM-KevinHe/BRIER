@@ -8,7 +8,8 @@
 #'
 #' @param sumstats A data.frame of GWAS summary statistics with at minimum a
 #'   \code{corr} column (marginal correlation between genotype and outcome).
-#'   Optionally \code{CHR} and \code{BP} columns for variant naming, or a
+#'   Optionally the four columns \code{CHR}, \code{BP}, \code{REF} and
+#'   \code{ALT} for variant naming (all four are needed), or a
 #'   \code{varnames} column for explicit names.
 #' @param XtX A p x p sparse matrix representing the LD reference panel.
 #'   Will be coerced to \code{Matrix::sparseMatrix} if not already sparse.
@@ -20,9 +21,13 @@
 #' @param beta.external A numeric matrix of external model coefficients
 #'   (p x M, no intercept). Defaults to a vector of zeros.
 #' @param multi.method A string specifying how to combine multiple external
-#'   models: "ind", "PCA", "stacking", or "stacking.c". See \code{\link{BRIERi}}.
-#' @param optim.args A list of arguments passed to \code{optim()} when using
-#'   stacking.
+#'   models: "ind", "PCA", "stacking", "stacking.c", or "stacking.r". See
+#'   \code{\link{BRIERi}}. \code{"stacking.r"} is ridge stacking: the stacking
+#'   weights are shrunk towards zero, with the penalty set by empirical Bayes
+#'   from the summary statistics (no validation data, no tuning). It needs
+#'   \code{TN}.
+#' @param optim.args Not used: summary-level stacking is solved in closed
+#'   form. Kept so that the signature parallels \code{\link{BRIERi}}.
 #' @param ... Additional arguments passed to \code{BRIERs.eta}.
 #' @param trace Logical. If TRUE, prints progress messages during fitting.
 #' @param ncores Integer. Number of cores for parallel fitting.
@@ -41,6 +46,18 @@
 #'   violation by a KKT check; \code{FALSE} fits without screening. The solutions
 #'   agree up to the convergence tolerance for the LASSO and the elastic net,
 #'   while MCP and SCAD may reach a different stationary point.
+#' @param TN Training (GWAS) sample size of \code{sumstats}. Required for
+#'   \code{multi.method = "stacking.r"}, where the empirical Bayes penalty
+#'   depends on it; not used otherwise.
+#' @param stack.cov Optional M x M covariance matrix of the external scores
+#'   (\code{cov(X \%*\% beta.external)} on standardized genotypes), used as the
+#'   stacking Gram matrix by \code{"stacking"}, \code{"stacking.c"} and
+#'   \code{"stacking.r"}. The default \code{NULL} forms it from the LD matrix,
+#'   \code{t(beta.external) \%*\% XtX \%*\% beta.external}. Supply it when a
+#'   better estimate than the block LD is available, for example from
+#'   individual-level genotypes of the training sample. Rows and columns follow
+#'   the columns of \code{beta.external} as supplied; models removed by
+#'   de-duplication are removed from it too.
 #'
 #' @return An object of class \code{"BRIER"} containing:
 #' \describe{
@@ -51,15 +68,18 @@
 #'   \item{eta.list}{The list of per-model eta grids.}
 #'   \item{eta.grid}{The full combinatorial eta grid.}
 #'   \item{res}{A list of \code{BRIER.eta} objects, one per eta combination.}
-#'   \item{null.dev}{Placeholder set to 0 (null deviance not defined for
+#'   \item{null.dev}{Placeholder set to 1 (null deviance not defined for
 #'     summary-stat models).}
 #'   \item{varnames}{The variant names.}
 #'   \item{external.dedup}{The de-duplication record, or \code{NULL} when nothing
 #'     was removed.}
-#'   \item{stack}{The stacking report under \code{"stacking"} and
-#'     \code{"stacking.c"}: the weights, the condition numbers before and after
-#'     equilibration, how many eigen-directions were truncated, and the KKT
-#'     residual of the constrained solve. \code{NULL} for other methods.}
+#'   \item{stack}{The stacking report under \code{"stacking"},
+#'     \code{"stacking.c"} and \code{"stacking.r"}: the weights, the condition
+#'     numbers before and after equilibration, how many eigen-directions were
+#'     truncated, the KKT residual of the constrained solve, and for ridge
+#'     stacking the empirical Bayes penalty and the effective number of
+#'     external models (\code{penalty}, \code{df}). \code{NULL} for other
+#'     methods.}
 #'   \item{external.pca}{Always \code{NULL}. Retained so that objects written
 #'     before the PCstacking option was removed still read back.}
 #' }
@@ -86,14 +106,17 @@ BRIERs <- function(
   sumstats, XtX, family = c("gaussian", "binomial", "poisson"),
   eta.list = c(0, exp(seq(log(0.1), log(10), length.out = 20))), 
   beta.external = rep(0, nrow(sumstats)),
-  multi.method = c("ind", "PCA", "stacking", "stacking.c"), optim.args = list(),
+  multi.method = c("ind", "PCA", "stacking", "stacking.c", "stacking.r"),
+  optim.args = list(),
   ...,
   trace = FALSE,
   ncores = max(1L, parallel::detectCores() - 1L),
   parallel = (ncores > 1L),
   pca.var = 0.8,
   dedup.cor = 0.9,
-  ssr = TRUE
+  ssr = TRUE,
+  TN = NULL,
+  stack.cov = NULL
 ) {
 
   family <- match.arg(family)
@@ -141,12 +164,16 @@ BRIERs <- function(
   ## Redundant sources go first, before M is read off anywhere. The stacking
   ## solve here inverts t(B) XtX B, which is singular the moment two columns
   ## carry the same information, so this is not merely a saving.
+  stack.cov <- .check_stack_cov(stack.cov, ncol(beta.external), multi.method)
   dedup <- .dedup_and_report(beta.external, dedup.cor, intercept.row = FALSE)
   beta.external <- dedup$beta.external
   if (is.list(eta.list)) { eta.list <- .dedup_follow(eta.list, dedup) }
+  if (!is.null(stack.cov) && dedup$applied) {
+    stack.cov <- stack.cov[dedup$keep, dedup$keep, drop = FALSE]
+  }
 
   # -- Compute external summary predictions --
-  ext <- calcExtXtY(XtX, XtY, beta.external, multi.method, pca.var)
+  ext <- calcExtXtY(XtX, XtY, beta.external, multi.method, pca.var, TN, stack.cov)
   XtY.external <- ext$XtY.external
   M <- ncol(XtY.external)
 
@@ -479,8 +506,10 @@ BRIERs.eta <- function(
 #' first principal component of the normalised external coefficients,
 #' \code{"stacking"} learns optimal stacking weights by minimising the
 #' summary-statistic least-squares criterion using \code{XtX} and \code{XtY},
-#' and \code{"stacking.c"} minimises that same quadratic under the constraint
-#' that the weights are non-negative and sum to one.
+#' \code{"stacking.c"} minimises that same quadratic under the constraint
+#' that the weights are non-negative and sum to one, and \code{"stacking.r"}
+#' is ridge stacking: the weights of that quadratic shrunk towards zero, with
+#' the penalty set by empirical Bayes (see \code{\link{BRIERs}}).
 #'
 #' Used internally by \code{\link{BRIERs}}, but exposed for users who want to
 #' compute external XtY predictions independently of the BRIER fitting
@@ -490,22 +519,29 @@ BRIERs.eta <- function(
 #' @param XtY A numeric vector of marginal correlations (length p).
 #' @param beta.external A p x M matrix of external model coefficients
 #'   (no intercept).
-#' @param multi.method A string: "ind", "PCA", "stacking", or "stacking.c".
+#' @param multi.method A string: "ind", "PCA", "stacking", "stacking.c", or
+#'   "stacking.r".
 #' @param pca.var Retained for backward compatibility; unused since the
 #'   PCstacking option was removed.
+#' @param TN Training (GWAS) sample size, required for \code{"stacking.r"}.
+#' @param stack.cov Optional M x M covariance matrix of the external scores,
+#'   used as the stacking Gram matrix in place of
+#'   \code{t(beta.external) \%*\% XtX \%*\% beta.external}. See
+#'   \code{\link{BRIERs}}.
 #'
-#' @return A list with three elements:
+#' @return A list with four elements (\code{external.pca} is always \code{NULL}):
 #' \describe{
-#'   \item{beta.external}{The external coefficient matrix. For \code{"PCA"},
-#'     \code{"stacking"} and \code{"stacking.c"} this is a p x 1 aggregated
-#'     coefficient vector; for \code{"ind"} it is the original input.}
+#'   \item{beta.external}{The external coefficient matrix. For \code{"PCA"} and
+#'     the three stacking methods this is a p x 1 aggregated coefficient
+#'     vector; for \code{"ind"} it is the original input.}
 #'   \item{XtY.external}{A p x M' matrix of external XtY predictions, where
-#'     M' = 1 for \code{"PCA"}, \code{"stacking"} and \code{"stacking.c"}, and
-#'     M' = M for \code{"ind"}.}
-#'   \item{stack}{For \code{"stacking"} and \code{"stacking.c"}, the record
-#'     returned by \code{stack_weights()}: the weights, whether the constraint
-#'     was imposed, the conditioning of the stacking Gram matrix before and after
-#'     equilibration, how many directions were truncated, and the KKT residual.
+#'     M' = 1 for \code{"PCA"} and the three stacking methods, and M' = M for
+#'     \code{"ind"}.}
+#'   \item{stack}{For the three stacking methods, the record returned by
+#'     \code{stack_weights()}: the weights, whether the constraint was imposed,
+#'     the conditioning of the stacking Gram matrix before and after
+#'     equilibration, how many directions were truncated, the KKT residual, and
+#'     the ridge penalty and effective number of external models.
 #'     \code{NULL} otherwise.}
 #' }
 #'
@@ -522,22 +558,44 @@ BRIERs.eta <- function(
 #' }
 #'
 #' @export
-calcExtXtY <- function(XtX, XtY, beta.external, multi.method, pca.var = 0.8) {
+calcExtXtY <- function(
+  XtX, XtY, beta.external, multi.method,
+  pca.var = 0.8,
+  TN = NULL,
+  stack.cov = NULL
+) {
   ## The stacking weights minimise ||y - X B w||^2 through the sufficient
   ## statistics the summary shape already holds: G = B' XtX B and h = B' XtY.
   ## "stacking" solves that freely, "stacking.c" solves it under the
   ## constraint that the weights are non-negative and sum to one. Family never enters here: at the summary level the aggregation only
   ## ever sees G and h.
+  ## "stacking.r" shrinks the free solution by a ridge whose penalty is the
+  ## empirical Bayes value. XtY is a correlation and G a covariance of scores of
+  ## standardized genotypes, so the outcome's second moment on that scale is 1.
+  ## stack.cov, when supplied, replaces G for all three stacking methods.
+  stack.cov <- .check_stack_cov(stack.cov, NCOL(beta.external), multi.method)
   external.pca <- NULL
   stack.info <- NULL
   if (multi.method == "PCA") {
     bb <- apply(beta.external, 2, function(x) x / sqrt(sum(x^2)))
     w <- prcomp(t(bb) %*% bb)$rotation[, 1]
     beta.external <- beta.external %*% abs(w)
-  } else if (multi.method %in% c("stacking", "stacking.c")) {
-    G <- as.matrix(crossprod(beta.external, XtX %*% beta.external))
+  } else if (multi.method %in% c("stacking", "stacking.c", "stacking.r")) {
+    G <- if (is.null(stack.cov)) {
+      as.matrix(crossprod(beta.external, XtX %*% beta.external))
+    } else {
+      stack.cov
+    }
     h <- as.numeric(crossprod(beta.external, XtY))
-    stack.info <- stack_weights(G, h, constrain = (multi.method == "stacking.c"))
+    if (multi.method == "stacking.r") {
+      if (is.null(TN)) {
+        stop("Training sample size TN must be provided for multi.method = \"stacking.r\".",
+             call. = FALSE)
+      }
+      stack.info <- stack_weights(G, h, ridge = TRUE, n = TN, yy = 1)
+    } else {
+      stack.info <- stack_weights(G, h, constrain = (multi.method == "stacking.c"))
+    }
     w <- stack.info$weights
     beta.external <- beta.external %*% w
   }
@@ -552,5 +610,31 @@ calcExtXtY <- function(XtX, XtY, beta.external, multi.method, pca.var = 0.8) {
 }
 
 
+# -- Internal: validate a user-supplied stacking Gram matrix --
+#
+# stack.cov is the M x M covariance of the external scores, in the column order
+# of beta.external. It only enters the three stacking methods; supplying it for
+# another method is reported, since it would otherwise be ignored silently.
 
-
+.check_stack_cov <- function(stack.cov, M, multi.method) {
+  if (is.null(stack.cov)) { return(NULL) }
+  if (!multi.method %in% c("stacking", "stacking.c", "stacking.r")) {
+    warning("stack.cov is only used by the stacking methods; it is ignored for multi.method = \"",
+            multi.method, "\".", call. = FALSE)
+    return(NULL)
+  }
+  stack.cov <- as.matrix(stack.cov)
+  if (!is.numeric(stack.cov) || any(!is.finite(stack.cov))) {
+    stop("stack.cov must be a numeric matrix with finite entries.", call. = FALSE)
+  }
+  if (nrow(stack.cov) != M || ncol(stack.cov) != M) {
+    stop(paste0(
+      "stack.cov must be ", M, " x ", M, " (one row and column per external model). Got ",
+      nrow(stack.cov), " x ", ncol(stack.cov), "."
+    ), call. = FALSE)
+  }
+  if (max(abs(stack.cov - t(stack.cov))) > 1e-8 * max(abs(stack.cov))) {
+    stop("stack.cov must be symmetric.", call. = FALSE)
+  }
+  unname((stack.cov + t(stack.cov)) / 2)
+}

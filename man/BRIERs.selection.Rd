@@ -6,14 +6,14 @@
 \usage{
 BRIERs.selection(
   object,
-  criteria = c("Cp", "GIC", "pseu.val", "gaussian.mspe", "gaussian.rsq", "binomial.dev",
-    "binomial.mcfrsq", "binomial.tjursq", "binomial.auc", "poisson.dev"),
+  criteria = c("AIC", "HQIC", "BIC", "pseu.val", "gaussian.mspe", "gaussian.rsq",
+    "binomial.dev", "binomial.mcfrsq", "binomial.tjursq", "binomial.auc", "poisson.dev"),
   X.val = NULL,
   y.val = NULL,
   XtX = NULL,
   sumstats = NULL,
   TN = NULL,
-  h2 = NULL
+  h2 = 0
 )
 }
 \arguments{
@@ -22,7 +22,8 @@ BRIERs.selection(
 \item{criteria}{A string specifying the selection criterion. One of:
 \itemize{
 \item Summary-stat criteria:
-\code{"Cp"}, \code{"GIC"} (require \code{TN} and optionally \code{h2});
+\code{"AIC"}, \code{"HQIC"}, \code{"BIC"} (require \code{TN},
+optionally \code{h2});
 \code{"pseu.val"} (requires \code{XtX} and \code{sumstats}).
 \item Validation criteria (held-out data):
 \code{"gaussian.mspe"}, \code{"gaussian.rsq"},
@@ -31,22 +32,28 @@ BRIERs.selection(
 \code{"poisson.dev"}.
 }}
 
-\item{X.val}{A numeric matrix of validation predictors (n_val x p).
-Required for validation criteria.}
+\item{X.val}{A numeric matrix of validation predictors (n_val x p),
+STANDARDIZED by its own moments (for example
+\code{standardize_X(X.val)$standardized}). Required for validation
+criteria. A \code{BRIERs} model is on the standardized scale and has no
+intercept; the data are used as given and are not standardized here. A
+warning is given when they are clearly not standardized.}
 
 \item{y.val}{A numeric response vector for validation (length n_val).
-Required for validation criteria.}
+Required for validation criteria. For a gaussian outcome it must be
+standardized by its own moments too; a binary or count outcome is passed
+as it is.}
 
 \item{XtX}{A p x p sparse LD matrix. Required for \code{"pseu.val"}.}
 
 \item{sumstats}{A data.frame of GWAS summary statistics (with \code{corr}
 column). Required for \code{"pseu.val"}.}
 
-\item{TN}{Integer. Training sample size. Required for \code{"Cp"} and
-\code{"GIC"}.}
+\item{TN}{Integer. Training sample size. Required for \code{"AIC"},
+\code{"HQIC"} and \code{"BIC"}.}
 
-\item{h2}{Optional numeric. Heritability estimate for adjusting Cp/GIC.
-Defaults to 0 with a warning if not provided.}
+\item{h2}{Heritability of the outcome, at least 0 and below 1, used by
+\code{"AIC"}, \code{"HQIC"} and \code{"BIC"}. Defaults to 0.}
 }
 \value{
 An object of class \code{c("BRIER.selection", "BRIER")} which extends
@@ -57,13 +64,30 @@ the input \code{object} with the following added elements:
 \item{eta.min.index}{The corresponding row index in \code{eta.grid}.}
 \item{lambda.min}{The lambda value minimising the criterion at \code{eta.min}.}
 \item{lambda.min.index}{The corresponding lambda index.}
-\item{eta.lambda}{A data.frame summarising the optimal lambda for each eta.}
+\item{eta.lambda}{A data.frame summarising the optimal lambda for each eta.
+Its columns \code{eta.at.max} and \code{lambda.at.end} flag a row whose
+eta is the largest value searched, or whose best lambda is the last one
+of its path: a pick with either flag may improve on a wider grid.}
 }
 }
 \description{
 Selects the optimal eta combination and lambda value from a fitted
 \code{BRIERs} object using either summary-statistic-based information
 criteria or held-out validation data.
+}
+\details{
+The information criteria are
+\deqn{IC = (b'Rb - 2 b'r) + \kappa \, (1 - h2) \, df / TN,}
+with \eqn{\kappa = 2} (\code{"AIC"}), \eqn{2 \log \log TN}
+(\code{"HQIC"}) and \eqn{\log TN} (\code{"BIC"}), where \eqn{b} are the
+coefficients, \eqn{R} the LD matrix and \eqn{r} the marginal correlations
+of the fit, and \eqn{df} is the count of nonzero coefficients (or the trace
+of the fit made with \code{df.method}) divided by \eqn{1 + \sum \eta}.
+This is the known-variance form on the standardized outcome, whose residual
+variance is \eqn{1 - h2}.
+
+The earlier criteria \code{"Cp"} and \code{"GIC"} were removed: they are
+\code{"AIC"} and \code{"BIC"}, with the same formulas.
 }
 \examples{
 \dontrun{
@@ -74,7 +98,7 @@ fit <- BRIERs(
 )
 
 # summary-stat selection
-sel <- BRIERs.selection(fit, criteria = "GIC", TN = 50000, h2 = 0.3)
+sel <- BRIERs.selection(fit, criteria = "HQIC", TN = 50000, h2 = 0.3)
 
 # pseudo-validation
 sel.pv <- BRIERs.selection(

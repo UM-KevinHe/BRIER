@@ -10,7 +10,7 @@ BRIERs(
   family = c("gaussian", "binomial", "poisson"),
   eta.list = c(0, exp(seq(log(0.1), log(10), length.out = 20))),
   beta.external = rep(0, nrow(sumstats)),
-  multi.method = c("ind", "PCA", "stacking", "stacking.c"),
+  multi.method = c("ind", "PCA", "stacking", "stacking.c", "stacking.r"),
   optim.args = list(),
   ...,
   trace = FALSE,
@@ -18,13 +18,16 @@ BRIERs(
   parallel = (ncores > 1L),
   pca.var = 0.8,
   dedup.cor = 0.9,
-  ssr = TRUE
+  ssr = TRUE,
+  TN = NULL,
+  stack.cov = NULL
 )
 }
 \arguments{
 \item{sumstats}{A data.frame of GWAS summary statistics with at minimum a
 \code{corr} column (marginal correlation between genotype and outcome).
-Optionally \code{CHR} and \code{BP} columns for variant naming, or a
+Optionally the four columns \code{CHR}, \code{BP}, \code{REF} and
+\code{ALT} for variant naming (all four are needed), or a
 \code{varnames} column for explicit names.}
 
 \item{XtX}{A p x p sparse matrix representing the LD reference panel.
@@ -41,10 +44,14 @@ all external models with a warning.}
 (p x M, no intercept). Defaults to a vector of zeros.}
 
 \item{multi.method}{A string specifying how to combine multiple external
-models: "ind", "PCA", "stacking", or "stacking.c". See \code{\link{BRIERi}}.}
+models: "ind", "PCA", "stacking", "stacking.c", or "stacking.r". See
+\code{\link{BRIERi}}. \code{"stacking.r"} is ridge stacking: the stacking
+weights are shrunk towards zero, with the penalty set by empirical Bayes
+from the summary statistics (no validation data, no tuning). It needs
+\code{TN}.}
 
-\item{optim.args}{A list of arguments passed to \code{optim()} when using
-stacking.}
+\item{optim.args}{Not used: summary-level stacking is solved in closed
+form. Kept so that the signature parallels \code{\link{BRIERi}}.}
 
 \item{...}{Additional arguments passed to \code{BRIERs.eta}.}
 
@@ -70,6 +77,20 @@ screens variables with the strong rule at each lambda and repairs any
 violation by a KKT check; \code{FALSE} fits without screening. The solutions
 agree up to the convergence tolerance for the LASSO and the elastic net,
 while MCP and SCAD may reach a different stationary point.}
+
+\item{TN}{Training (GWAS) sample size of \code{sumstats}. Required for
+\code{multi.method = "stacking.r"}, where the empirical Bayes penalty
+depends on it; not used otherwise.}
+
+\item{stack.cov}{Optional M x M covariance matrix of the external scores
+(\code{cov(X \%*\% beta.external)} on standardized genotypes), used as the
+stacking Gram matrix by \code{"stacking"}, \code{"stacking.c"} and
+\code{"stacking.r"}. The default \code{NULL} forms it from the LD matrix,
+\code{t(beta.external) \%*\% XtX \%*\% beta.external}. Supply it when a
+better estimate than the block LD is available, for example from
+individual-level genotypes of the training sample. Rows and columns follow
+the columns of \code{beta.external} as supplied; models removed by
+de-duplication are removed from it too.}
 }
 \value{
 An object of class \code{"BRIER"} containing:
@@ -81,15 +102,18 @@ An object of class \code{"BRIER"} containing:
 \item{eta.list}{The list of per-model eta grids.}
 \item{eta.grid}{The full combinatorial eta grid.}
 \item{res}{A list of \code{BRIER.eta} objects, one per eta combination.}
-\item{null.dev}{Placeholder set to 0 (null deviance not defined for
+\item{null.dev}{Placeholder set to 1 (null deviance not defined for
 summary-stat models).}
 \item{varnames}{The variant names.}
 \item{external.dedup}{The de-duplication record, or \code{NULL} when nothing
 was removed.}
-\item{stack}{The stacking report under \code{"stacking"} and
-\code{"stacking.c"}: the weights, the condition numbers before and after
-equilibration, how many eigen-directions were truncated, and the KKT
-residual of the constrained solve. \code{NULL} for other methods.}
+\item{stack}{The stacking report under \code{"stacking"},
+\code{"stacking.c"} and \code{"stacking.r"}: the weights, the condition
+numbers before and after equilibration, how many eigen-directions were
+truncated, the KKT residual of the constrained solve, and for ridge
+stacking the empirical Bayes penalty and the effective number of
+external models (\code{penalty}, \code{df}). \code{NULL} for other
+methods.}
 \item{external.pca}{Always \code{NULL}. Retained so that objects written
 before the PCstacking option was removed still read back.}
 }

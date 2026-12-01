@@ -53,7 +53,7 @@ Two consequences are worth stating explicitly:
 - **$\lambda$ is still selected exhaustively.** Bayesian optimization is applied to $\eta$ only. The $\lambda$ path is built and searched inside each fit exactly as in a grid run, so sparsity tuning is unchanged.
 - **The objective is identical to the grid objective.** Evaluating `*.bopt()` at a set of $\eta$ values reproduces the `measure.min`, `lambda.min` and `lambda.min.index` that a grid run over those same values would produce. Results from the two approaches are therefore directly comparable, and a grid run can be used as a reference when validating a Bayesian optimization setup.
 
-The returned object is an ordinary selection object of class `c("BRIER.bopt", "BRIER.selection", "BRIER")`. The evaluated $\eta$ values are stored in `eta.grid` sorted ascending, with `res` aligned row by row, so `coef()`, `predict()`, `plot.eta()`, `plot.box()` and `plot.importance()` all work on the result without modification.
+The returned object is an ordinary selection object of class `c("BRIER.bopt", "BRIER.selection", "BRIER")`. The evaluated $\eta$ values are stored in `eta.grid` sorted ascending, with `res` aligned row by row, so `coef()`, `predict()`, `plot.eta()` and `plot.importance()` all work on the result without modification. `plot.box()` needs $\eta = 0$ among the evaluated points for its target-only baseline, which a random initial design does not provide, so pass it in `init.grid` (Section 7). `plot.box()` applies to `BRIERi.bopt()` and `BRIERs.bopt()` results, not to `BRIERfull.bopt()` results.
 
 
 # 3. Individual-level target data
@@ -95,7 +95,7 @@ y_pred <- predict(fit_bopt, X = data$target$testing$X, type = "response")
 plot.eta(fit_bopt)
 ```
 
-When no validation set is available, supply an information criterion instead and omit `X.val` and `y.val` entirely. For `BRIERi` the recommended default is `"Cp"`:
+When no validation set is available, supply an information criterion instead and omit `X.val` and `y.val` entirely. For `BRIERi.bopt()` these are `"AIC"`, `"HQIC"`, `"BIC"` and `"gcv"`, and `"gcv"` is used when `criteria` is omitted. The call below uses `"AIC"`:
 
 ```{r, echo = TRUE, eval = FALSE}
 fit_bopt_ic <- BRIERi.bopt(
@@ -104,19 +104,21 @@ fit_bopt_ic <- BRIERi.bopt(
   family = "gaussian",
   beta.external = data$beta.external,
   multi.method = "stacking",
-  criteria = "Cp",
+  criteria = "AIC",
   bounds = list(eta_1 = c(0, 10)),
   init.points = 10,
   n.iter = 15
 )
 ```
 
+When no validation set is available we recommend `"HQIC"`: across our simulations and real data it stayed closest to selection on a validation set. `"AIC"` keeps more predictors and `"BIC"` fewer. The formulas are given in the [Appendix: Information Criteria for Hyper-parameter Tuning](Appendix_IC.html).
+
 
 # 4. Summary-level target data
 
 `BRIERs.bopt()` takes the same summary-level inputs as `BRIERs()`: a `sumstats` data frame carrying a `corr` column, and a sparse LD matrix aligned to it.
 
-The standardization rule of the summary module carries over unchanged. `BRIERs` returns coefficients on the standardized predictor scale and standardizes nothing internally, so any validation data passed to `BRIERs.bopt()` must already be standardized. The response is standardized only for `family = "gaussian"`; for `"binomial"` and `"poisson"` it stays on its natural scale.
+The standardization rule of the summary module carries over unchanged. `BRIERs` returns coefficients on the standardized predictor scale and standardizes nothing internally, so any validation data passed to `BRIERs.bopt()` must already be standardized, by its own moments and never by the training moments. The response is standardized only for `family = "gaussian"`; for `"binomial"` and `"poisson"` it stays on its natural scale. `BRIERs.bopt()` warns when the validation data look unstandardized.
 
 ```{r, echo = TRUE, eval = FALSE}
 data("Data_BRIERs")
@@ -148,15 +150,16 @@ fit_bopt <- BRIERs.bopt(
 )
 ```
 
-The summary-level information criteria are available in the same way, and need the training sample size `TN` and, if it can be estimated, the SNP heritability `h2`:
+The summary-level information criteria (`"AIC"`, `"HQIC"`, `"BIC"`) are available in the same way, and need the training sample size `TN` and, if it can be estimated, the SNP heritability `h2`:
 
 ```{r, echo = TRUE, eval = FALSE}
-fit_bopt_gic <- BRIERs.bopt(
+fit_bopt_bic <- BRIERs.bopt(
   sumstats = summary,
   XtX = ld$XtX,
   family = "gaussian",
   beta.external = beta.external,
-  criteria = "GIC",
+  multi.method = "stacking",
+  criteria = "BIC",
   TN = max(summary$n),
   h2 = 0,
   bounds = list(eta_1 = c(0, 10)),
@@ -164,6 +167,8 @@ fit_bopt_gic <- BRIERs.bopt(
   n.iter = 15
 )
 ```
+
+For `criteria = "pseu.val"`, the arguments `XtX.val` and `sumstats.val` supply the LD matrix and the summary statistics on which the criterion is computed. They default to the `XtX` and `sumstats` of the fit.
 
 
 # 5. Pooled individual-level cohorts
@@ -218,7 +223,9 @@ fit_bopt$eta.min      # one weight per source
 
 A larger search space needs more evaluations. As a starting point, scale `init.points` with the number of sources and allow at least twice as many sequential iterations as initial points.
 
-The alternative remains the one recommended in the [Appendix on multiple external models](Appendix_Multiple.html): reduce the sources first with `multi.method = "stacking"` or `"PCA"`, which collapses the problem back to a single $\eta$. Bayesian optimization and source reduction are complementary rather than competing, and both can be used together.
+The alternative remains the one recommended in the [Appendix on multiple external models](Appendix_Multiple.html): reduce the sources first with `multi.method = "stacking"`, `"stacking.c"`, `"stacking.r"` or `"PCA"`, which collapses the problem back to a single $\eta$. Bayesian optimization and source reduction are complementary rather than competing, and both can be used together. `"stacking.r"` needs the training sample size `TN` in `BRIERs.bopt()` and is available for Gaussian outcomes only in `BRIERi.bopt()`. `BRIERs.bopt()` also takes `stack.cov`, an optional covariance matrix of the external scores for the stacking weights, as `BRIERs()` does.
+
+Near-identical external models are removed before the search starts (`dedup.cor`, default 0.9). When a model is removed, `bounds` and `init.grid` sized to the supplied panel are subset to the surviving models.
 
 
 # 7. Choosing the search settings
@@ -229,18 +236,23 @@ The alternative remains the one recommended in the [Appendix on multiple externa
 
 ```{r, echo = TRUE, eval = FALSE}
 fit_bopt <- BRIERi.bopt(
-  X = X, y = y, family = "gaussian",
-  beta.external = data$beta.external,
+  X = X,
+  y = y,
+  family = "gaussian",
+  beta.external = Data_BRIERi$beta.external,
+  multi.method = "stacking",
   criteria = "BIC",
-  init.grid = c(0, exp(seq(log(0.1), log(10), length.out = 9))),
+  init.grid = c(0, 10^seq(-1, 1, length.out = 9)),
   init.points = 0,
   n.iter = 15
 )
 ```
 
-For several sources, `init.grid` is a data frame with one column per source.
+Here `X` and `y` are the `Data_BRIERi` training data of Section 3, and `multi.method = "stacking"` reduces the three external models to a single source. A plain numeric vector is accepted for `init.grid` only when there is a single source. For several sources, `init.grid` is a data frame with one column per source.
 
 **Acquisition function.** `acq = "ucb"` (the default) balances exploration and exploitation through `kappa`: larger values explore more. `acq = "ei"` and `acq = "poi"` use `acq.eps` instead. The argument is named `acq.eps` rather than `eps` because `eps` is the coordinate-descent convergence tolerance, which is passed through `...` to the underlying fitter.
+
+**Surrogate kernel.** The surrogate is a Gaussian process. Its kernel is set by the argument `kernel`, with default `list(type = "exponential", power = 2)`.
 
 
 # 8. Inspecting the search

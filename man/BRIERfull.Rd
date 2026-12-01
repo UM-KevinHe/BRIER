@@ -20,8 +20,8 @@ BRIERfull(
 \item{X}{A numeric matrix of predictors (n x p) combining all target and external
 cohort observations.}
 
-\item{y}{A numeric response vector of length ncombining all target and external
-cohort observations.}
+\item{y}{A numeric response, a vector of length n or a one-column matrix,
+combining all target and external cohort observations.}
 
 \item{cohort}{An integer vector of length n indicating which cohort each observation
 belongs to. Use 0 for the target cohort and 1, 2, ... for external cohorts.}

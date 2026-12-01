@@ -132,7 +132,7 @@ predict.BRIER.eta <- function(
 #' @param object An object of class \code{"BRIER"}.
 #' @param eta Optional matrix of eta combinations to look up in
 #'   \code{object$eta.grid} (each row matched to the nearest fitted eta within a
-#'   relative tolerance of 1\%; see \code{\link{subsetEta}}). If \code{NULL}
+#'   relative tolerance of 1 percent; see \code{\link{subsetEta}}). If \code{NULL}
 #'   (default), \code{which.eta} is used to select etas directly.
 #' @param which.eta Optional integer vector of row indices into
 #'   \code{object$eta.grid}. Defaults to \code{object$eta.min.index}.
@@ -238,10 +238,13 @@ coef.BRIER <- function(
 #' optimal eta and lambda if selection has been performed.
 #'
 #' @param object An object of class \code{"BRIER"}.
-#' @param X A numeric matrix of predictors.
+#' @param X A numeric matrix of predictors, used as given. For a
+#'   \code{\link{BRIERs}} model, which is on the standardized scale and has no
+#'   intercept, standardize the predictors of the set by that set's own means
+#'   and standard deviations first.
 #' @param eta Optional matrix of eta combinations to look up in
 #'   \code{object$eta.grid} (each row matched to the nearest fitted eta within a
-#'   relative tolerance of 1\%; see \code{\link{subsetEta}}). If \code{NULL}
+#'   relative tolerance of 1 percent; see \code{\link{subsetEta}}). If \code{NULL}
 #'   (default), \code{which.eta} is used to select etas directly.
 #' @param which.eta Optional integer vector of row indices into
 #'   \code{object$eta.grid}. Defaults to \code{object$eta.min.index}.
@@ -254,7 +257,8 @@ coef.BRIER <- function(
 #'   other eta of a tuned object.
 #' @param type A string: "link", "response", "coefficients", "vars", or "nvars".
 #'   See \code{\link{predict.BRIER.eta}}.
-#' @param drop Logical. If TRUE, drop singleton dimensions from the output.
+#' @param drop Currently has no effect: singleton dimensions of the output are
+#'   always dropped.
 #' @param ... Unused; present for S3 method compatibility.
 #'
 #' @return If a single eta is requested, a numeric vector or matrix. If

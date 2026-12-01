@@ -19,11 +19,14 @@
 \arguments{
 \item{object}{An object of class \code{"BRIER"}.}
 
-\item{X}{A numeric matrix of predictors.}
+\item{X}{A numeric matrix of predictors, used as given. For a
+\code{\link{BRIERs}} model, which is on the standardized scale and has no
+intercept, standardize the predictors of the set by that set's own means
+and standard deviations first.}
 
 \item{eta}{Optional matrix of eta combinations to look up in
 \code{object$eta.grid} (each row matched to the nearest fitted eta within a
-relative tolerance of 1\\%; see \code{\link{subsetEta}}). If \code{NULL}
+relative tolerance of 1 percent; see \code{\link{subsetEta}}). If \code{NULL}
 (default), \code{which.eta} is used to select etas directly.}
 
 \item{which.eta}{Optional integer vector of row indices into
@@ -41,7 +44,8 @@ other eta of a tuned object.}
 \item{type}{A string: "link", "response", "coefficients", "vars", or "nvars".
 See \code{\link{predict.BRIER.eta}}.}
 
-\item{drop}{Logical. If TRUE, drop singleton dimensions from the output.}
+\item{drop}{Currently has no effect: singleton dimensions of the output are
+always dropped.}
 
 \item{...}{Unused; present for S3 method compatibility.}
 }

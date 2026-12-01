@@ -36,12 +36,12 @@ These functions are designed to help users align variants, harmonize allele codi
 
 The function `preprocessI()` prepares genotype-based inputs for `BRIERi()` when individual-level genotype data are available in the target cohort and one or more external models are available as SNP-level coefficients.
 
-The argument `target.info` takes a `data.frame` describing the SNPs in the target genotype matrix, where each row corresponds to one column of the target predictor matrix. Users must specify the column mapping through target.info.cols. The argument `external.ss` takes an optional `data.frame` containing external model coefficients. When `external.ss` is provided, users must specify the SNP-annotation column mapping through `external.ss.cols` and the coefficient columns through `external.coef.cols`.
+The argument `target.info` takes a `data.frame` describing the SNPs in the target genotype matrix, where each row corresponds to one column of the target predictor matrix. The column mapping is given through `target.info.cols`; by default the columns are expected to be named `CHR`, `BP`, `REF`, and `ALT`. The argument `external.ss` takes an optional `data.frame` containing external model coefficients. When `external.ss` is provided, its SNP-annotation column mapping is given through `external.ss.cols` (same default names), and users must specify the coefficient columns through `external.coef.cols`.
 
 `preprocessI()` first performs quality control and harmonization separately for the target SNP information and external model coefficients. Specifically, it:
 
 - standardizes SNP annotation columns to `CHR`, `BP`, `REF`, and `ALT`, corresponding to chromosome, base-pair position, reference allele, and alternative allele;
-- normalizes chromosome labels to a common format, including `1`--`22`, `X`, `Y`, `MT`, and `XY`;
+- normalizes chromosome labels to a common format, including `1` to `22`, `X`, `Y`, `MT`, and `XY`;
 - removes SNPs with invalid or unrecognized chromosome labels;
 - removes multi-allelic sites, defined as duplicated `CHR:BP` entries within each input;
 - optionally removes strand-ambiguous SNPs, including A/T and C/G variants, using the `drop.ambiguous` argument.
@@ -56,6 +56,8 @@ The argument `target.info` takes a `data.frame` describing the SNPs in the targe
 - SNPs present in external models but absent from the target cohort are removed.
 - SNPs present in the target cohort but absent from an external model are retained and assigned an external coefficient of zero.
 
+External models whose aligned coefficient columns are entirely zero are removed from the output. If all external models are removed after alignment, `external.ss` is returned as `NULL` with a warning.
+
 `preprocessI` returns a list containing the main processed inputs required for downstream `BRIERi()` analysis:
 
 - `target.info`: processed target SNP information, including standardized columns `varnames`, `CHR`, `BP`, `REF`, and `ALT`;
@@ -69,7 +71,7 @@ The argument `target.info` takes a `data.frame` describing the SNPs in the targe
 
 We illustrate the use of `preprocessI()` with a height polygenic score example built entirely from public resources. The target SNP set is the 10,000 HapMap3 SNPs most associated with height in the Pan-UKB African-ancestry (AFR) GWAS. Two external models are published PGS Catalog height scores: PGS004995 on these 10,000 SNPs, with coefficients given for the trait-increasing allele (so about half of its SNPs are coded in the opposite allele orientation), and PGS004998 on a larger set of 158,558 SNPs.
 
-The [cross-ancestry real data example](Example_panAFR.html) carries this analysis through to a full `BRIERs` fit on 149,090 SNPs, with GIC tuning and evaluation on an independent test cohort.
+The [cross-ancestry real data example](Example_panAFR.html) shows a full `BRIERs` analysis of the same target GWAS on 149,090 SNPs, with another PGS Catalog height score (PGS004999), BIC tuning and evaluation on an independent test cohort.
 
 ```{r, echo = TRUE, eval = FALSE}
 library(BRIER)
@@ -120,7 +122,7 @@ names(processed)
 # [4] "external.coef.names" "summary" 
 ```
 
-The example data contain SNP annotation only, no genotypes. The following code shows how the output of `preprocessI()` is used with a target genotype matrix `X` and outcome `y` to construct the inputs for `BRIERi()`.
+The example data contain SNP annotation only, no genotypes. The following code shows how the output of `preprocessI()` is used with a target genotype matrix `X` and outcome `y` to construct the inputs for `BRIERi()`. By default, `BRIERi()` and `BRIERs()` first remove near-identical external models (argument `dedup.cor`, 0.9 by default) and report it with a message; see [Appendix: Integration of Multiple External Models](Appendix_Multiple.html).
 
 ```{r, echo = TRUE, eval = FALSE}
 X <- X[, processed$target.info.keep]
@@ -191,7 +193,7 @@ The argument `target.ss` takes a `data.frame` containing target summary statisti
 `preprocessS()` first performs quality control and harmonization separately for the target summary statistics, the target LD reference panel, and external model coefficients. Specifically, it:
 
 - standardizes SNP annotation columns to `CHR`, `BP`, `REF`, and `ALT`, corresponding to chromosome, base-pair position, reference allele, and alternative allele;
-- normalizes chromosome labels to a common format, including `1`--`22`, `X`, `Y`, `XY`, and `MT`;
+- normalizes chromosome labels to a common format, including `1` to `22`, `X`, `Y`, `XY`, and `MT`;
 - removes SNPs with invalid or unrecognized chromosome labels;
 - removes multi-allelic sites, defined as duplicated `CHR:BP` entries within each input;
 - optionally removes strand-ambiguous SNPs, including A/T and C/G variants, using the `drop.ambiguous` argument.
@@ -270,6 +272,8 @@ processed <- preprocessS(
 
 The processed output can then be used to construct the inputs for `BRIERs()`. The target LD matrix should be subset using `processed$target.ld.keep`, and the aligned external coefficient matrix can be extracted from `processed$external.ss`. Unlike `BRIERi()`, `BRIERs()` does not require an intercept row in beta.external.
 
+`BRIERs()` works on standardized genotypes, so the external coefficients must be on the per-SD scale. `preprocessS()` aligns the alleles but does not change the scale of the coefficients. Per-allele weights, such as PGS Catalog scores, are converted beforehand with the allele frequency $p$ in a reference panel of the target ancestry, $\beta_{SD} = \beta \sqrt{2p(1-p)}$, as in the [cross-ancestry real data example](Example_panAFR.html). The two example scores are on their published per-allele scale, so the code below only illustrates how the calls fit together.
+
 ```{r, echo = TRUE, eval = FALSE}
 LD.input <- dat$target.ld.mat[processed$target.ld.keep, processed$target.ld.keep]
 external.mat <- as.matrix(
@@ -283,11 +287,11 @@ fit <- BRIERs(
 )
 ```
 
-If model selection is performed using criteria that require an estimate of SNP heritability, users may compute heritability externally and pass it to `BRIERs.selection()`. Here we use the SNP heritability that Pan-UKB reports for this GWAS (0.41, RHE-mc, observed scale); with other summary statistics it can be estimated, for example, with LD score regression (package `ldscr`).
+Without a validation set, `BRIERs.selection()` can select $(\eta, \lambda)$ by an information criterion: `criteria = "AIC"`, `"HQIC"`, or `"BIC"`. These criteria need the GWAS sample size `TN`, and their penalty is multiplied by `(1 - h2)`, where `h2` is the SNP heritability (default 0). Users may compute heritability externally and pass it to `BRIERs.selection()`. Here we use the SNP heritability that Pan-UKB reports for this GWAS (0.41, RHE-mc, observed scale); with other summary statistics it can be estimated, for example, with LD score regression (package `ldscr`).
 
 ```{r, echo = TRUE, eval = FALSE}
 fit <- BRIERs.selection(
-  fit, criteria = "GIC", 
+  fit, criteria = "BIC",
   TN = max(dat$target.ss$NMISS), 
   h2 = 0.4148
 )
@@ -295,14 +299,14 @@ fit <- BRIERs.selection(
 # Best lambda: 0 
 ```
 
-The `plot.eta()` function visualize the selection of $\eta$ using GIC.
+The `plot.eta()` function visualizes the selection of $\eta$ by BIC.
 
 ```{r, echo = TRUE, eval = FALSE}
 out <- plot.eta(fit)
 ```
 <div style="display: flex; justify-content: space-between;">
   <img src="../man/figures/line.eta_height_BRIERs_GIC.png"
-       alt="Generalized information criterion as a function of eta"
+       alt="Bayesian information criterion as a function of eta"
        style="width:49%;" />
 </div>
 
@@ -313,11 +317,11 @@ In this section, we describe how to construct the LD/reference covariance matrix
 
 The function `calLD()` can be used to calculate an LD matrix from a reference panel. The reference genotype or predictor matrix should be provided through the argument `X`, with samples in rows and predictors in columns.
 
-When the predictors are SNPs, we recommend computing LD within approximately independent LD blocks. In this case, users should provide LD block definitions through the `LDB` argument. Although this argument is optional, it is highly recommended for large SNP sets because block-wise LD calculation can substantially reduce memory usage and computational cost. The `BRIER` package provides predefined LD block definitions based on Berisa and Pickrell (2015), which can be retrieved using the helper function `getLDB()`.
+When the predictors are SNPs, we recommend computing LD within approximately independent LD blocks. In this case, users should provide LD block definitions through the `LDB` argument. Although this argument is optional, it is highly recommended for large SNP sets because block-wise LD calculation can substantially reduce memory usage and computational cost. The `BRIER` package provides predefined LD block definitions based on Berisa and Pickrell (2016), which can be retrieved using the helper function `getLDB()`.
 
-If `LDB` is provided, SNP annotation must also be supplied through the `SNP.info` argument. The `SNP.info` data frame should contain chromosome and base-pair position columns named exactly `CHR` and `BP`, so that SNPs can be assigned to LD blocks.
+If `LDB` is provided, SNP annotation must also be supplied through the `SNP.info` argument. The `SNP.info` data frame should contain chromosome and base-pair position columns named exactly `CHR` and `BP`, so that SNPs can be assigned to LD blocks. Both columns must hold numbers (`1`, not `chr1`), and the SNPs must be grouped by chromosome and sorted by position within each chromosome, because LD blocks are contiguous columns; `calLD()` stops otherwise.
 
-The argument `tau` controls optional soft-thresholding of pairwise correlations. By default, `tau = 0`, so no soft-thresholding is applied. Larger values of `tau` shrink small correlations to zero, which can further reduce memory usage and improve computational efficiency when the number of predictors is large.
+The argument `tau` controls optional thresholding of pairwise correlations: soft-thresholding when `LDB` is provided, and setting correlations with absolute value below `tau` to zero otherwise. By default, `tau = 0`, so no thresholding is applied. Larger values of `tau` shrink small correlations to zero, which can further reduce memory usage and improve computational efficiency when the number of predictors is large.
 
 The returned object is a list containing the sparse LD/reference matrix, intermediate LD block information for the included SNPs, and the indices of predictors retained after removing constant columns.
 
@@ -325,6 +329,7 @@ Users should be cautious about constant columns in the reference genotype matrix
 
 ```{r, echo = TRUE, eval = FALSE}
 ## Read genotype data from PLINK BED format
+## (needs the BEDMatrix package, which is not installed with BRIER)
 X <- BEDMatrix::BEDMatrix("path_to_bed")
 X <- as.matrix(X)
 
@@ -332,7 +337,7 @@ SNP.info <- read.table("path_to_bim", header = FALSE)
 colnames(SNP.info) <- c("CHR", "ID", "V3", "BP", "A1", "A2")
 
 ## Retrieve predefined LD blocks
-LDB.path <- getLDB(race = "AFR", build = "hg19")
+LDB.path <- getLDB(ancestry = "AFR", build = "hg19")
 LDB <- read.table(LDB.path, header = TRUE)
 
 ## Convert chromosome labels such as "chr1" to numeric chromosome IDs
@@ -379,7 +384,7 @@ Based on our experience, users may consider the following preprocessing steps:
 - Restrict analyses to biallelic variants. Multi-allelic sites can create ambiguous `CHR:BP:REF:ALT` definitions across datasets and are removed by the preprocessing functions.
 - Filter variants by minor allele frequency. For common-variant PRS modeling, a typical choice is to retain variants with `0.01 <= MAF <= 0.99`. Less restrictive thresholds may be used when rare variants are of primary interest.
 - Filter variants by imputation quality, for example retaining variants with imputation `R^2 >= 0.7` or another study-specific threshold.
-- Remove variants showing strong deviation from Hardy--Weinberg equilibrium within the target cohort, when appropriate for the study design.
+- Remove variants showing strong deviation from Hardy-Weinberg equilibrium within the target cohort, when appropriate for the study design.
 - Check and harmonize the genome build across all inputs, such as GRCh37/hg19 versus GRCh38/hg38. Variants should be represented on the same genome build before matching by chromosome and base-pair position. We recommend harmonizing all inputs to GRCh38/hg38 when possible. However, if a more suitable LD reference panel is only available in GRCh37/hg19, harmonize all inputs to GRCh37/hg19  instead. For example, one that is better ancestry-matched to the target cohort or derived from a larger reference sample. Avoid lifting the LD panel itself between builds, as coordinate conversion of LD reference data is error-prone. For coordinate conversion, users may refer to the [UCSC LiftOver tool](https://genome.ucsc.edu/cgi-bin/hgLiftOver) for both web-based and command-line conversion using chain files, or to the [GWAS Tutorial liftover guide](https://cloufield.github.io/GWASTutorial/LiftOver/) for a worked example of lifting summary statistics between assemblies.
 - Use LD reference panels that are ancestry-matched to the target cohort whenever possible. This is particularly important for `BRIERs()`, where the LD matrix directly enters model fitting and should reflect the LD structure of the target population.
 - We highly recommend LD pruning or clumping before model fitting to reduce memory usage and improve computational efficiency, especially when starting from a large genome-wide SNP set. [LD pruning](https://www.cog-genomics.org/plink/2.0/ld) and [clumping](https://www.cog-genomics.org/plink/2.0/postproc) can be performed using PLINK. 

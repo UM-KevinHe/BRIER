@@ -109,10 +109,13 @@ reference:
     - screenExternals
     - reduceExternalsPCA
     - p2cor
+    - calSumstats
     - calLD
     - getLDB
     - convertLD
     - convertLDref
+    - publicResources
+    - downloadPublicResource
     - standardize_X
 - title: "Plotting"
   desc: >
@@ -130,7 +133,6 @@ reference:
     - calcDev
     - calcNullDev
     - evalMetric
-    - pseudo_validation
     - calcExtY
     - calcExtXtY
 - title: "Datasets"
@@ -144,7 +146,8 @@ reference:
     - Data_preprocessS
 - title: "Internals"
   desc: >
-    Internal helpers, not intended for end users.
+    Low-level helpers called by the functions above, not needed in an ordinary analysis.
+    LD_blocks, LD_sigma and wstandardize_X are exported; the others are not.
   contents:
     - LD_blocks
     - LD_sigma
@@ -158,5 +161,6 @@ reference:
     - check_ld_summary
     - maxlambda_summary
     - maxprod
+    - pseudo_validation
     - unstand_beta
     - wstandardize_X

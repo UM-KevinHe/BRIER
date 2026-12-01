@@ -299,11 +299,36 @@ test_that("BRIERs.bopt supports summary information criteria", {
 
   fit <- BRIERs.bopt(
     d$sumstats, d$XtX, family = "gaussian", beta.external = d$beta.external,
-    criteria = "GIC", TN = d$n, h2 = 0,
+    criteria = "BIC", TN = d$n, h2 = 0,
     init.points = 2, n.iter = 1, nlambda = 20, verbose = FALSE
   )
-  expect_equal(fit$criteria, "GIC")
+  expect_equal(fit$criteria, "BIC")
   expect_true(is.finite(fit$lambda.min))
+  ## h2 defaults to 0, and HQIC is offered
+  fit.h <- BRIERs.bopt(
+    d$sumstats, d$XtX, family = "gaussian", beta.external = d$beta.external,
+    criteria = "HQIC", TN = d$n,
+    init.points = 2, n.iter = 1, nlambda = 20, verbose = FALSE
+  )
+  expect_equal(fit.h$criteria, "HQIC")
+})
+
+test_that("the bopt functions stop on the removed criteria names", {
+  d <- make_summary_data()
+  expect_error(
+    BRIERs.bopt(
+      d$sumstats, d$XtX, family = "gaussian", beta.external = d$beta.external,
+      criteria = "GIC", TN = d$n, init.points = 2, n.iter = 1, verbose = FALSE
+    ),
+    "BIC"
+  )
+  expect_error(
+    BRIERs.bopt(
+      d$sumstats, d$XtX, family = "gaussian", beta.external = d$beta.external,
+      criteria = "Cp", TN = d$n, init.points = 2, n.iter = 1, verbose = FALSE
+    ),
+    "AIC"
+  )
 })
 
 test_that("BRIERs.bopt requires TN for the information criteria", {
@@ -312,7 +337,7 @@ test_that("BRIERs.bopt requires TN for the information criteria", {
   expect_error(
     BRIERs.bopt(
       d$sumstats, d$XtX, family = "gaussian", beta.external = d$beta.external,
-      criteria = "GIC", init.points = 2, n.iter = 1, verbose = FALSE
+      criteria = "BIC", init.points = 2, n.iter = 1, verbose = FALSE
     ),
     "TN"
   )

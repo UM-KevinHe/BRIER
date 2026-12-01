@@ -8,12 +8,17 @@
 A list named \code{Data_BRIERi} with two components:
 \describe{
 \item{target}{
-Target cohort. Contains training, validation, and testing data.
+Target cohort. A list with the splits \code{train}, \code{validation} and
+\code{testing}, and the element \code{cohort_name} (\code{"target"}).
 The training sample size is 150, and the validation and testing sample
 sizes are both 150.
 }
 \item{beta.external}{
-A matrix of trained coefficients for the three external cohorts.
+A 201 x 3 matrix of pretrained coefficients, one column per external
+cohort, with the intercept in the first row and the 200 predictors
+below it, as \code{BRIERi()} expects. Each column is the lasso fit of
+\code{BRIERi()} at \code{eta = 0} to that cohort's training data, with lambda
+chosen by MSPE on its validation data.
 }
 }
 
@@ -27,8 +32,10 @@ Each cohort split contains some or all of the following elements:
 \item{true_beta}{True coefficient values used for the corresponding signal variables.}
 \item{hsq}{Target proportion of variance explained by the linear predictor; set to \code{0.2}.}
 \item{sumstats}{
-Marginal summary statistics for the training split, including correlation,
-test statistic, degrees of freedom, p-value, and sample size for each predictor.
+Marginal summary statistics, in the \code{train} split only: a data frame
+with one row per predictor and the columns \code{variable}, \code{corr}
+(correlation), \code{stats} (test statistic), \code{df} (degrees of freedom),
+\code{pval} (p-value) and \code{n} (sample size).
 }
 }
 
@@ -51,8 +58,9 @@ The true coefficient values used to simulate the source cohorts are:
 \description{
 A simulated Gaussian outcome dataset with one target cohort and three
 external cohorts. The dataset was generated to illustrate the use of
-\code{BRIERi()} when individual-level data are available from both the target
-and external cohorts.
+\code{BRIERi()} when the external sources are pretrained coefficients: the
+object holds the target cohort and the coefficients of three external
+models, not the external cohorts themselves.
 }
 \details{
 Each cohort contains uncorrelated predictors, a continuous Gaussian outcome,

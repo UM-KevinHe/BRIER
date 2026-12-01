@@ -16,27 +16,31 @@ bibliography: references.bib
 ---
 
 
-In the `BRIER.S` framework, model fitting relies on two summary-level quantities: (i) the vector of standardized marginal correlations $\mathbf{r} = \mathbf{X}^\top \mathbf{y}/n$ between each genetic predictor and the outcome, and (ii) an estimate of the linkage disequilibrium (LD) matrix $\widetilde{\mathbf{\Sigma}}$. In this section, we describe how these quantities can be recovered or approximated from GWAS summary statistics and external reference panels.
+In the `BRIERs()` framework, model fitting relies on two summary-level quantities: (i) the vector of standardized marginal correlations $\mathbf{r} = \mathbf{X}^\top \mathbf{y}/n$ between each genetic predictor and the outcome, and (ii) an estimate of the linkage disequilibrium (LD) matrix $\widetilde{\mathbf{\Sigma}}$. In this section, we describe how these quantities can be recovered or approximated from GWAS summary statistics and external reference panels.
 
 # Marginal correlation from GWAS summary statistics
 
-Let $r_j$ denote the standardized marginal correlation between SNP $j$ and the outcome. In many GWAS or eQTL summary-level datasets, $r_j$ is not directly reported, but can be accurately approximated from the reported $z$-score and sample size.
+Let $r_j$ denote the standardized marginal correlation between SNP $j$ and the outcome. In many GWAS or eQTL summary-level datasets, $r_j$ is not directly reported, but it can be recovered from the reported p-value, the sign of the effect estimate, and the sample size.
 
-When the GWAS reports Wald-type test statistics, `BRIER.S` implements the following formula to approximate the standardized marginal effect size from GWAS summary statistics:
+The function `p2cor()` performs this conversion. The two-sided p-value $P_j$ is first converted back to a $t$ statistic with $N_j - 2$ degrees of freedom, carrying the sign $s_j$ of the effect estimate, and the $t$ statistic is then converted to a correlation:
 
 $$
+t_j
+=
+s_j\; F^{-1}_{t,\,N_j-2}\!\left(1-\frac{P_j}{2}\right),
+\qquad
 \tilde r_j
-\;\approx\;
-\frac{Z_j}{\sqrt{N_j - 1 + Z_j^2}},
+=
+\frac{t_j}{\sqrt{N_j - 2 + t_j^2}},
 $$
 
-where $Z_j$ is the $z$-score for SNP $j$ and $N_j$ is the corresponding sample size (or effective sample size). This approximation is widely used in summary-statistics-based polygenic modeling frameworks, including `LDpred2` and `SUMMIT`, and performs well when effect sizes are small to moderate.
+where $F^{-1}_{t,\,N_j-2}$ is the quantile function of the $t$ distribution with $N_j - 2$ degrees of freedom and $N_j$ is the sample size for SNP $j$ (or effective sample size). For a simple linear regression of the outcome on one SNP, the second formula is the exact relation between the $t$ statistic and the sample correlation. `preprocessS()` applies `p2cor()` when the target input is a set of GWAS summary statistics.
 
-In practice, GWAS summary statistics are often obtained through meta-analysis across multiple cohorts, resulting in SNP-specific sample sizes. To avoid bias, we use the SNP-specific sample size $N_j$ rather than the maximum cohort size when computing $\tilde r_j$.
+In practice, GWAS summary statistics are often obtained through meta-analysis across multiple cohorts, resulting in SNP-specific sample sizes. `p2cor()` accepts either one sample size for all SNPs or one sample size per SNP. To avoid bias, we use the SNP-specific sample size $N_j$ rather than the maximum cohort size when computing $\tilde r_j$.
 
 # Construction of the LD matrix
 
-An estimate of the LD correlation matrix $\widetilde{\mathbf{\Sigma}}$ is required for model fitting in `BRIER.S`. Direct estimation of the full $p \times p$ LD matrix from individual-level data is often infeasible due to computational and storage constraints. Instead, `BRIER` supports several practical and scalable strategies.
+An estimate of the LD correlation matrix $\widetilde{\mathbf{\Sigma}}$ is required for model fitting in `BRIERs()`. Direct estimation of the full $p \times p$ LD matrix from individual-level data is often infeasible due to computational and storage constraints. Instead, `BRIER` supports several practical and scalable strategies.
 
 ## Estimation of LD using a reference panel
 
@@ -46,10 +50,12 @@ $$
 \widetilde{\mathbf{\Sigma}} = \frac{1}{n_r} \mathbf{G}^\top \mathbf{G}.
 $$
 
-To reduce both computational and storage burden in high-dimensional settings, `BRIER` adopts a block-wise LD approximation based on approximately independent LD blocks defined in @berisa2016_ld. Under this strategy, the genome is partitioned into contiguous LD blocks, and LD is computed and stored separately within each block. Correlations between SNPs belonging to different blocks are set to zero, yielding a sparse block-diagonal approximation of $\widetilde{\mathbf{\Sigma}}$. This approximation substantially improves scalability while preserving the essential local LD structure required for accurate polygenic modeling.
+To reduce both computational and storage burden in high-dimensional settings, `BRIER` adopts a block-wise LD approximation based on approximately independent LD blocks defined by @berisa2016_ld. Under this strategy, the genome is partitioned into contiguous LD blocks, and LD is computed and stored separately within each block. Correlations between SNPs belonging to different blocks are set to zero, yielding a sparse block-diagonal approximation of $\widetilde{\mathbf{\Sigma}}$. This approximation substantially improves scalability while preserving the essential local LD structure required for accurate polygenic modeling.
 
-`BRIER` supports LD estimation from user-provided genotype data in PLINK binary format (`.bed`, `.bim`, `.fam`). In addition, imputed genotype data are directly supported through the `calculate.LD` module, which accepts `BGEN` files and constructs LD matrices using dosage values. The resulting LD matrices are stored in sparse format to further improve computational efficiency. When using user-specified reference data, users are responsible for ensuring appropriate quality control and consistency between the reference panel and the GWAS summary statistics, including genome build, allele alignment, and SNP filtering.
+`BRIER` estimates LD from user-provided reference genotypes with the function `calLD()`. It takes a genotype matrix that is already in memory, with one row per individual and one column per SNP; the entries may be genotype counts or imputed dosages. With `LDB = NULL` it returns the full LD matrix. With a block table `LDB` and a SNP table `SNP.info` (columns `CHR` and `BP`, sorted by position within each chromosome) it returns the block-diagonal LD matrix. `getLDB(ancestry, build)` returns the path of the block definitions shipped with the package, for `"AFR"`, `"EAS"` and `"EUR"` in `"hg19"` and `"hg38"`. Entries with absolute value below `tau` are set to zero, and the resulting LD matrix is stored in sparse format to further improve computational efficiency. When using user-specified reference data, users are responsible for ensuring appropriate quality control and consistency between the reference panel and the GWAS summary statistics, including genome build, allele alignment, and SNP filtering.
 
 ## Precomputed LD references
 
-The `BRIER` package distributes precomputed block-structured LD reference panels for major continental ancestries (EUR, AFR, EAS, SAS, WAS, AMR), derived from preprocessed 1000 Genomes Project cohorts. Preprocessing includes restricting to HapMap3 SNPs, filtering SNPs with minor allele frequency (MAF) greater than 0.05, and removing variants with missing rates above 0.01, resulting in 471,965 SNPs. Both standardized and unstandardized LD matrices are provided for `hg19` and `hg38` genome builds.
+The `BRIER` package itself ships only the LD block coordinates returned by `getLDB()`. It does not ship LD matrices. Public block LD panels built from the 1000 Genomes Project and UK Biobank, for African, European and East Asian ancestry, are available on [Dropbox](https://www.dropbox.com/scl/fo/ite9396qhib2dlg68jl65/AAkfLkq1qT-PGeyexfk2LVw?rlkey=m3nurmzmefi5sjjlfstsboqld&dl=0) (folder `public_ld/`) and are ready for `BRIERs()`. The function `convertLDref()` converts a public panel in the PRS-CS format onto the SNPs and allele coding of your analysis, one chromosome at a time; it needs the Bioconductor package `rhdf5`.
+
+# References

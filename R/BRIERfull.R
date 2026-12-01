@@ -6,8 +6,8 @@
 #'
 #' @param X A numeric matrix of predictors (n x p) combining all target and external
 #'   cohort observations.
-#' @param y A numeric response vector of length ncombining all target and external
-#'   cohort observations.
+#' @param y A numeric response, a vector of length n or a one-column matrix,
+#'   combining all target and external cohort observations.
 #' @param cohort An integer vector of length n indicating which cohort each observation 
 #'   belongs to. Use 0 for the target cohort and 1, 2, ... for external cohorts.
 #' @param family A string specifying the response distribution: "gaussian",
@@ -69,7 +69,7 @@ BRIERfull <- function(
 
   # -- Validation of y --
   if (is.data.frame(y)) { y <- as.matrix(y) }
-  if (is.vector(y)) { y <- matrix(y) }
+  if (length(dim(y)) != 2L) { y <- matrix(as.vector(y)) }
   if (ncol(y) > 1) { stop("y must be a vector or a single column matrix.", call. = FALSE) }
   if (any(is.na(y))) { stop("Missing data (NA's) detected in y.", call. = FALSE) }
 

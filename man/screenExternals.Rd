@@ -18,7 +18,9 @@ screenExternals(
   bar = 1,
   nfolds = 3L,
   seed = NULL,
+  standardize = FALSE,
   dedup.cor = 0.9,
+  min.pass = NULL,
   top.k = NULL,
   degenerate.tol = 1e-08,
   labels = NULL,
@@ -35,17 +37,17 @@ dropped.}
 \item{fit}{A \code{BRIER} fit of the target at \code{eta = 0}, supplying the
 coefficient path the folds re-select on. Required by the CV screen.}
 
-\item{X.val, y.val}{The validation split, on the RAW scale. Standardisation
-moments are taken from each fold's training folds and applied to the
-held-out fold, so a pre-standardised split would let the held-out samples
-set their own scale.}
+\item{X.val, y.val}{The validation split, as collected (not standardised).
+The folds are cut inside the function, so the standardisation has to
+happen inside it too: see the section on the scale of the folds.}
 
 \item{covariates}{An optional n x q matrix or data frame of covariates to
-residualise \code{y.val} against. For a gaussian outcome, \code{y.val} is
-residualised on these (when given) and then STANDARDISED, both refitted
-SEPARATELY within each piece of each fold so neither piece sees the other.
-The result does not depend on the scale \code{y.val} is supplied on. Binary
-and count outcomes are used as given.}
+residualise \code{y.val} against, used when the folds are standardised (a
+\code{BRIERs} fit, or \code{standardize = TRUE}). For a gaussian outcome,
+\code{y.val} is then residualised on these (when given) and STANDARDISED,
+both refitted SEPARATELY within each piece of each fold so neither piece
+sees the other, and the result does not depend on the scale \code{y.val}
+is supplied on. Binary and count outcomes are used as given.}
 
 \item{corr}{A length-p vector of the target's marginal correlations.
 Required by the validation-free screen.}
@@ -65,8 +67,23 @@ Defaults to 1, meaning the external must match the target-only model.}
 
 \item{seed}{Seed for the fold assignment. \code{NULL} leaves the RNG alone.}
 
+\item{standardize}{For a \code{BRIERi} fit only: whether the folds of the
+CV screen are standardised. \code{FALSE} (default) uses the validation
+data as given, which is right for a model trained on data as collected;
+\code{TRUE} is for a model trained on standardised \code{X} and \code{y}.
+A \code{BRIERs} fit is always screened on standardised folds, whatever this
+argument says.}
+
 \item{dedup.cor}{Absolute cosine similarity at which a survivor counts as a
 duplicate of one already kept. \code{NULL} or \code{NA} disables the step.}
+
+\item{min.pass}{The fallback, off by default (\code{NULL}). When fewer than
+\code{min.pass} models are left after the screen and de-duplication, the
+screen is set aside: every non-degenerate model of the panel is ranked on
+the screen's statistic and de-duplicated in rank order, and that set is
+returned. A screened set of two or three models is a poor basis for a
+stacked external, and the whole panel is the safer choice then. The
+ten-trait application used \code{min.pass = 5}.}
 
 \item{top.k}{Keep only the best K survivors after de-duplication.
 \code{NULL} keeps them all.}
@@ -90,19 +107,29 @@ A list of class \code{"BRIER.screen"}:
 and label, its nonzero count, whether it was degenerate, the screen's own
 statistics, \code{keep} (passed the screen), \code{dedup} (survived
 de-duplication and the top-K cut) and \code{rank} (position among the
-final set, 1 is best, NA for a model that did not reach it).}
+final set, 1 is best, NA for a model that did not reach it). Under the
+fallback \code{keep} still says which models passed the screen, while
+\code{dedup} and \code{rank} describe the final set.}
 \item{screen}{Which screen ran, \code{"cv"} or \code{"validation-free"}.}
 \item{survivors}{Indices passing the screen, before de-duplication.}
 \item{kept}{Indices of the final set, IN RANK ORDER.}
+\item{fallback}{\code{TRUE} when \code{min.pass} was not reached and the
+final set is the whole non-degenerate panel, de-duplicated.}
+\item{n.screened}{Size of the screened and de-duplicated set, the number
+compared with \code{min.pass}.}
 \item{rank.statistic}{The column \code{kept} was ordered on.}
-\item{n.degenerate,n.screened.out,n.deduplicated}{What each stage removed.}
-\item{bar,nfolds,floor}{The settings the screen actually used.}
+\item{n.degenerate,n.screened.out,n.deduplicated}{What each stage removed.
+Under the fallback \code{n.deduplicated} is the number removed from the
+whole panel.}
+\item{bar,nfolds,standardized,floor,min.pass}{The settings the screen
+actually used; \code{standardized} says whether the folds of the CV
+screen were standardised.}
 }
 }
 \description{
 Runs the screening cascade: remove degenerate models, apply exactly one
-screen, rank the survivors, de-duplicate them in rank order and optionally
-keep the best K.
+screen, rank the survivors, de-duplicate them in rank order, optionally fall
+back to the whole panel when too few are left, and optionally keep the best K.
 }
 \details{
 Which screen runs is decided by what is supplied, and the two are mutually
@@ -122,8 +149,12 @@ coefficient path comes from \code{fit}, and the folds only re-select on it.
 
 Both legs must pass, and each relative bar is CLIPPED BY THE NULL MODEL:
 
-\deqn{\mathrm{loss}_{ext} \le \min(\mathrm{bar}^{-1}\,\mathrm{loss}_{target},\ \mathrm{loss}_{null})}
-\deqn{\mathrm{acc}_{ext} \ge \max(\mathrm{bar}\,\mathrm{acc}_{target},\ \mathrm{acc}_{floor})}
+\deqn{\mathrm{loss}_{ext} \le \min(\mathrm{loss}_{target},\ \mathrm{loss}_{null}) / \mathrm{bar}}
+\deqn{\mathrm{acc}_{ext} \ge \mathrm{bar} \times \max(\mathrm{acc}_{target},\ \mathrm{acc}_{floor})}
+
+The tolerance \code{bar} is applied to the clipped reference, on the ratios
+averaged over folds. At the default \code{bar = 1} an external must do at
+least as well as both the target-only model and the null model on each leg.
 
 The clips are load bearing in both directions. Without the loss cap the bar
 goes slack exactly when the target is weak, so a target at MSPE 1.0 would
@@ -133,6 +164,17 @@ of a signal-free predictor is \eqn{1/n}. Reported as the two ratios
 \code{ratio_loss} and \code{ratio_acc}, both oriented so that a value at or
 above 1 means the external beat its reference, and both averaged over folds
 PAIRED WITHIN FOLD so that fold difficulty cancels.
+
+THE SCALE OF THE FOLDS. For a \code{BRIERs} fit, whose model is on the
+standardised scale, the predictors of every fold are standardised, each piece
+by its OWN moments: the training folds together and the held-out fold
+separately. A set on which a model is evaluated is standardised within
+itself, never with the moments of the set it was tuned on. For a
+\code{BRIERi} fit the folds are used as given (\code{standardize = FALSE},
+for a model trained on data as collected) or standardised in the same way
+(\code{standardize = TRUE}, for a model trained on standardised data). With
+folds as given, a gaussian outcome is not transformed either, and the null
+model is the training folds' mean.
 
 The accuracy floor uses the FOLD's n, not the split's. Each metric is
 measured on roughly \code{1/nfolds} of the samples, and averaging folds cuts

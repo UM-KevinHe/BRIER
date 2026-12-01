@@ -28,7 +28,7 @@ BRIERfull.bopt(
 \arguments{
 \item{X}{A numeric matrix of pooled predictors (n x p).}
 
-\item{y}{A numeric response vector of length n.}
+\item{y}{A numeric response: a vector of length n or a one-column matrix.}
 
 \item{cohort}{An integer vector of length n: 0 for target samples, positive
 integers for external cohorts.}
@@ -80,7 +80,7 @@ only: information criteria are not defined for the pooled fit.
 Note that \code{BRIERfull} requires at least one external cohort and cannot
 fit a target-only model. Setting an eta bound to include 0 downweights an
 external cohort to zero weight, which is not the same as a target-only fit;
-use \code{BRIERi} with \code{eta = 0} for that baseline.
+use \code{BRIERi} with \code{eta.list = 0} for that baseline.
 }
 \examples{
 \dontrun{

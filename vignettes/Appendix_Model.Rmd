@@ -16,9 +16,9 @@ bibliography: references.bib
 ---
 
 
-# 1. `BRIER.FULL`
+# 1. `BRIERfull()`
 
-The `BRIER.FULL` procedure aims to minimize the following objective function:
+The `BRIERfull()` procedure aims to minimize the following objective function:
 
 $$
 Q_{\mathbf{\eta}}(\mathbf{\beta})
@@ -30,7 +30,7 @@ Q_{\mathbf{\eta}}(\mathbf{\beta})
 \ell\!\left(\mathbf{\beta}\mid \check{\mathbf{X}}_m, \check{\mathbf{Y}}_m\right).
 $$
 
-The integration weight $\eta_m \ge 0$ controls the extent of information transferred from the $m$-th external cohort to the target data. Here, $\ell(\cdot)$ denotes the log-likelihood function. For generalized linear models and the Cox proportional hazards model, the corresponding log-likelihood functions are specified below.
+The integration weight $\eta_m \ge 0$ controls the extent of information transferred from the $m$-th external cohort to the target data. Here, $\ell(\cdot)$ denotes the log-likelihood function. `BRIER` implements generalized linear models with Gaussian, binomial and Poisson outcomes, and the corresponding log-likelihood function is specified below.
 
 ## Generalized Linear Models
 
@@ -85,46 +85,12 @@ Table: (\#tab:glm-family) Exponential-family distributions implemented in `BRIER
 | Gaussian | $\dfrac{\theta^2}{2}$ | $\theta$ | $\phi$ | $\mu$ |
 | Bernoulli | $\log(1+e^{\theta})$ | $\dfrac{e^\theta}{1+e^\theta}$ | $\mu(1-\mu)$ | $\log\!\left(\dfrac{\mu}{1-\mu}\right)$ |
 | Poisson | $e^{\theta}$ | $e^\theta$ | $\mu$ | $\log(\mu)$ |
-| Negative Binomial | $-r\log(1-e^{\theta}),\;\theta<0$ | $\dfrac{r e^\theta}{1-e^\theta}$ | $\mu+\dfrac{\mu^2}{r}$ | $\log\!\left(\dfrac{\mu}{\mu+r}\right)$ |
-
-
-## Cox Proportional Hazards Models
-
-For the Cox proportional hazard model, the negative log-partial likelihood admits a KL-divergence interpretation through the sequence of conditional failure-time distributions. Let $t_{(1)} < \cdots < t_{(K)}$ denote the ordered distinct event times, and let $\mathcal{R}_k$ denote the risk set immediately prior to $t_{(k)}$. If subject $i_k$ experiences the event at $t_{(k)}$, the working Cox model induces the conditional probability
-
-$$
-f^{(\mathbf{\beta})}(i_k \mid \mathcal{R}_k)
-=
-\frac{\exp(\mathbf{x}_{i_k}^{\top}\mathbf{\beta})}
-{\sum_{j\in\mathcal{R}_k}\exp(\mathbf{x}_j^{\top}\mathbf{\beta})}.
-$$
-
-The log-partial likelihood of the working Cox model is
-
-$$
-\ell_p(\mathbf{\beta})
-=
-\sum_{k=1}^{K}
-\log
-f^{(\mathbf{\beta})}(i_k \mid \mathcal{R}_k)
-=
-\sum_{k=1}^{K}
-\left[
-\mathbf{x}_{i_k}^{\top}\mathbf{\beta}
--
-\log
-\left(
-\sum_{j\in\mathcal{R}_k}
-\exp(\mathbf{x}_j^{\top}\mathbf{\beta})
-\right)
-\right].
-$$
 
 
 
-# 2. `BRIER.I`
+# 2. `BRIERi()`
 
-The `BRIER.I` procedure minimizes the following objective:
+The `BRIERi()` procedure minimizes the following objective:
 
 $$
 Q_{\mathbf{\eta}}(\mathbf{\beta})
@@ -136,11 +102,11 @@ Q_{\mathbf{\eta}}(\mathbf{\beta})
 \operatorname{D_{KL}}\!\left(\check{f}_m \,\|\, f\right).
 $$
 
-The integration weight $\eta_m \ge 0$ controls the extent of information transfer from the $m$-th external cohort to the target data. Here, $\ell\!\left(\mathbf{\beta}\mid \mathbf{X}, \mathbf{Y}\right)$ is the log-likelihood evaluated on the target individual-level data, and $\operatorname{D_{KL}}\!\left(\check{f}_m \,\|\, f\right)$ is the Kullback-Leibler (KL) divergence [@kullback1951_kl], measuring the discrepancy between the density $\check{f}_m$ induced by the external model $\check{\mathbf{\beta}}_m$ and the density $f$ induced by the target working model $\mathbf{\beta}$. For generalized linear models and the Cox proportional hazards model, the corresponding KL divergences are specified below.
+The integration weight $\eta_m \ge 0$ controls the extent of information transfer from the $m$-th external cohort to the target data. Here, $\ell\!\left(\mathbf{\beta}\mid \mathbf{X}, \mathbf{Y}\right)$ is the log-likelihood evaluated on the target individual-level data, and $\operatorname{D_{KL}}\!\left(\check{f}_m \,\|\, f\right)$ is the Kullback-Leibler (KL) divergence [@kullback1951_kl], measuring the discrepancy between the density $\check{f}_m$ induced by the external model $\check{\mathbf{\beta}}_m$ and the density $f$ induced by the target working model $\mathbf{\beta}$. For generalized linear models, the corresponding KL divergence is specified below.
 
 ## Generalized Linear Models
 
-For outcomes following an exponential-family distribution, `BRIER.I` follows the prior lasso framework of [@jiang2016_priorlasso] to quantify the discrepancy between the target working model and external information. For an individual $i$ in the target cohort, let $f$ denote the density defined by the target model:
+For outcomes following an exponential-family distribution, `BRIERi()` follows the prior lasso framework of @jiang2016_priorlasso to quantify the discrepancy between the target working model and external information. For an individual $i$ in the target cohort, let $f$ denote the density defined by the target model:
 
 $$
 f(y_i)
@@ -175,44 +141,9 @@ D_{\mathrm{KL}}\!\left(\check{f}_m \,\|\, f\right)
 \right).
 $$
 
-## Cox Proportional Hazards Models
+# 3. `BRIERs()`
 
-For time-to-event outcomes, `BRIER.I` adopts the `CoxKL` framework of [@wang2023_coxkl] to construct a KL divergence based on the Cox partial likelihood. We formulate the censored survival data as a dynamic ranking problem over $S$ unique failure times $t_1 < \dots < t_S$. At each event time $t_s$, let $f(A_s \mid B_s)$ denote the conditional density defined by the target model:
-
-$$
-f(A_s \mid B_s)
-=
-\frac{\exp\{\mathbf{X}_s^\top \mathbf{\beta}\}}
-{\sum_{i=1}^n Y_i(t_s)\exp\{\mathbf{X}_i^\top \mathbf{\beta}\}},
-$$
-
-and let $\check{f}_m(A_s \mid B_s)$ denote the corresponding density induced by the $m$-th external risk score $\mathbf{X}^\top \check{\mathbf{\beta}}_m$:
-
-$$
-\check{f}_m(A_s \mid B_s)
-=
-\frac{\exp\{\mathbf{X}_s^\top \check{\mathbf{\beta}}_m\}}
-{\sum_{i=1}^n Y_i(t_s)\exp\{\mathbf{X}_i^\top \check{\mathbf{\beta}}_m\}}.
-$$
-
-The discrepancy between the target model and the $m$-th external model is measured by the accumulated KL divergence across all conditional experiments:
-
-$$
-D_{\mathrm{KL}}(\check{f}_m \parallel f)
-=
-\sum_{s=1}^S
-\mathbb{E}_{\check{f}_m}
-\left[
-\log
-\frac{\check{f}_m(A_s \mid B_s)}
-{f(A_s \mid B_s)}
-\right].
-$$
-
-
-# 3. `BRIER.S`
-
-The `BRIER.S` procedure minimizes the following objective function, constructed from summary-level data using the squared Mahalanobis distance:
+The `BRIERs()` procedure minimizes the following objective function, constructed from summary-level data using the squared Mahalanobis distance:
 
 $$
 Q_{\mathbf{\eta}}(\mathbf{\beta})
@@ -261,11 +192,13 @@ In principle, the original `BRIER` framework can be extended to incorporate mult
 
 ## `BRIERi`
 
-When individual-level local data $\{\mathbf{X}, \mathbf{Y}\}$ are available, each external model $\check{\mathbf{\beta}}_{k}$ induces a model-implied linear predictor
+When individual-level local data $\{\mathbf{X}, \mathbf{Y}\}$ are available, each external model, with intercept $\check{\beta}_{0k}$ and coefficients $\check{\mathbf{\beta}}_{k}$, induces a model-implied linear predictor
 
 $$
 \mathbf{\nu}_{k}
 =
+\check{\beta}_{0k}\mathbf{1}
++
 \mathbf{X}\check{\mathbf{\beta}}_{k},
 $$
 
@@ -277,27 +210,23 @@ $$
 g^{-1}(\mathbf{\nu}_{k}),
 $$
 
-where $g(\cdot)$ is the link function of the generalized linear model.
+where $g(\cdot)$ is the link function of the generalized linear model. Each external model's own intercept is added to its own linear predictor.
 
-To combine the $K$ external models, `BRIERi` constructs an ensemble estimator by linearly aggregating their implied linear predictors. Specifically, we estimate ensemble weights $\{\omega_k\}_{k=1}^K$ by fitting
+To combine the $K$ external models, `BRIERi` constructs an ensemble estimator by linearly aggregating their mean responses. The weights are fitted on the means, not on the linear predictors. The stacked prediction is
 
 $$
-g(\mathbf{Y})
+\check{\mathbf{\mu}}
 =
-\sum_{k=1}^{K} \omega_k\, \mathbf{\nu}_{k}.
+\sum_{k=1}^{K} \omega_k\, \check{\mathbf{\mu}}_{k},
 $$
+
+and the ensemble weights $\{\omega_k\}_{k=1}^K$ are estimated from the local outcome $\mathbf{Y}$: by least squares of $\mathbf{Y}$ on $\check{\mathbf{\mu}}_{1}, \ldots, \check{\mathbf{\mu}}_{K}$ for a Gaussian outcome, and by maximizing the binomial or Poisson log-likelihood of $\mathbf{Y}$ with mean $\check{\mathbf{\mu}}$ for a binary or count outcome (numerically, with `optim()`).
 
 This yields a set of data-driven weights that reflect the relative contribution of each external model to the local prediction task.
 
-The resulting composite external model is defined as the weighted combination of the external coefficient vectors:
+The resulting composite external model is the stacked prediction $\check{\mathbf{\mu}}$. It is a prediction, not a coefficient vector: the external coefficient vectors are not combined. For a Gaussian outcome, where the link is the identity, $\check{\mathbf{\mu}}$ equals the prediction of the weighted coefficient vector $\sum_{k} \omega_k\, \check{\mathbf{\beta}}_{k}$ (with intercept $\sum_{k} \omega_k\, \check{\beta}_{0k}$); for binary and count outcomes the two differ.
 
-$$
-\check{\mathbf{\beta}}
-=
-\sum_{k=1}^{K} \omega_k\, \check{\mathbf{\beta}}_{k}.
-$$
-
-This aggregated coefficient vector can then be directly incorporated into the `BRIER.I` objective, reducing the dimensionality of the hyperparameter space while retaining predictive information across all external sources.
+The stacked prediction then enters the `BRIERi()` objective as a single external model with one integration weight $\eta$, reducing the dimensionality of the hyperparameter space while retaining predictive information across all external sources.
 
 ## `BRIERs`
 
@@ -357,7 +286,86 @@ $$
 \sum_{k=1}^{K} \widehat{w}_k\,\check{\mathbf{\beta}}_{k}.
 $$
 
-This aggregated coefficient vector can be plugged directly into the `BRIER.S` objective, enabling information borrowing from multiple external models without requiring individual-level local data or an independent validation set. `BRIERs` therefore provides a computationally efficient and privacy-preserving approach for multi-study integration under summary-level constraints.
+This aggregated coefficient vector can be plugged directly into the `BRIERs()` objective, enabling information borrowing from multiple external models without requiring individual-level local data or an independent validation set. `BRIERs` therefore provides a computationally efficient and privacy-preserving approach for multi-study integration under summary-level constraints.
+
+In the code the weights are not obtained by inverting $\mathbf{B}^{\top}\mathbf{R}\mathbf{B}$ directly. The matrix is first rescaled to unit diagonal and the system is solved on its eigendecomposition, leaving out directions whose eigenvalue is below a relative tolerance (see [Appendix: Integration of Multiple External Models](Appendix_Multiple.html)). The same solve is used for a Gaussian outcome in `BRIERi`.
+
+## Other aggregation options
+
+The two subsections above describe `multi.method = "stacking"`. The remaining options are summarized here. In what follows, $\mathbf{G}$ and $\mathbf{h}$ denote the two quantities of the stacking problem $\min_{\mathbf{w}} \mathbf{w}^{\top}\mathbf{G}\mathbf{w} - 2\,\mathbf{w}^{\top}\mathbf{h}$: $\mathbf{G} = \mathbf{B}^{\top}\mathbf{R}\mathbf{B}$ and $\mathbf{h} = \mathbf{B}^{\top}\mathbf{r}$ in `BRIERs`, and $\mathbf{G} = \check{\mathbf{M}}^{\top}\check{\mathbf{M}}$ and $\mathbf{h} = \check{\mathbf{M}}^{\top}\mathbf{Y}$ with $\check{\mathbf{M}} = (\check{\mathbf{\mu}}_{1}, \ldots, \check{\mathbf{\mu}}_{K})$ for a Gaussian outcome in `BRIERi`.
+
+**De-duplication (`dedup.cor`).** Before any aggregation, and whenever more than one external model is supplied, `BRIERi()` and `BRIERs()` remove redundant external models. The models are examined in the order supplied. A model is removed when the absolute cosine similarity between its coefficient vector and that of a model already kept reaches `dedup.cor` (default 0.9), when its coefficients are all zero, or when it is an exact linear combination of the models already kept. The first model of each near-identical set is therefore the one kept. In `BRIERi()` the intercept row is left out of the comparison and stays with its column. `dedup.cor = NULL` turns the step off. The removal is reported in a message and in the element `external.dedup` of the fit.
+
+**Principal component combination (`multi.method = "PCA"`).** This option uses the external coefficient vectors only, not the target data. Each coefficient vector is scaled to unit Euclidean norm, $\tilde{\mathbf{b}}_k = \check{\mathbf{\beta}}_k / \|\check{\mathbf{\beta}}_k\|_2$, and $\mathbf{C} = \tilde{\mathbf{B}}^{\top}\tilde{\mathbf{B}}$ is the $K \times K$ matrix of their cosine similarities. Let $\mathbf{v}$ be the loading vector of the first principal component of $\mathbf{C}$, as returned by `prcomp()`, which centres the columns of $\mathbf{C}$. The composite external model is
+
+$$
+\check{\mathbf{\beta}}
+=
+\sum_{k=1}^{K} |v_k|\,\check{\mathbf{\beta}}_{k},
+$$
+
+that is, the absolute loadings applied to the original, unscaled coefficient vectors. In `BRIERi()` the coefficient vectors include the intercept row, both in the scaling and in the combination.
+
+**Constrained stacking (`multi.method = "stacking.c"`).** The weights minimize the same loss as `"stacking"`, under the constraint that they are non-negative and sum to one, so the composite is a convex combination of the external models. In `BRIERs()`, and for a Gaussian outcome in `BRIERi()`, the loss is the quadratic $\mathbf{w}^{\top}\mathbf{G}\mathbf{w} - 2\,\mathbf{w}^{\top}\mathbf{h}$ and the constrained problem is solved exactly by quadratic programming, after rescaling $\mathbf{G}$ to unit diagonal. For binary and count outcomes in `BRIERi()` the loss is the negative log-likelihood on the response scale and the problem is solved by projected gradient. The KKT residual of the solution is returned in `stack$kkt`, and a warning is given when it is above $10^{-4}$.
+
+**Ridge stacking (`multi.method = "stacking.r"`).** The stacking weights are shrunk by a ridge penalty (towards zero for a Gaussian outcome, towards equal weights for a binomial or Poisson outcome in `BRIERi()`), which is intended for a large panel. Let $\mathbf{D} = \mathrm{diag}(\mathbf{G})^{-1/2}$, let $\mathbf{D}\mathbf{G}\mathbf{D} = \mathbf{V}\,\mathrm{diag}(l_1, \ldots, l_K)\,\mathbf{V}^{\top}$ be the eigendecomposition of the rescaled matrix, and let $\mathbf{a} = \mathbf{V}^{\top}\mathbf{D}\mathbf{h}$. For a penalty $\nu \ge 0$ the weights are
+
+$$
+\mathbf{w}(\nu)
+=
+\mathbf{D}\,\mathbf{V}\,\mathrm{diag}\!\left\{\frac{1}{l_k+\nu}\right\}\mathbf{a},
+$$
+
+which minimize $\mathbf{w}^{\top}\mathbf{G}\mathbf{w} - 2\,\mathbf{w}^{\top}\mathbf{h} + \nu\,\mathbf{w}^{\top}\mathrm{diag}(\mathbf{G})\,\mathbf{w}$. At $\nu = 0$ these are the weights of `"stacking"`. The penalty is not tuned. It is set by empirical Bayes, as the value that maximizes the marginal likelihood of the working model $\mathbf{Y} = \tilde{\mathbf{S}}\mathbf{\theta} + \mathbf{e}$ with $\mathbf{\theta} \sim N(\mathbf{0}, \tau^2\mathbf{I})$ and $\mathbf{e} \sim N(\mathbf{0}, \sigma^2\mathbf{I})$, where $\tilde{\mathbf{S}}$ holds the rescaled external scores of the $n$ training samples and $\nu = \sigma^2/(n\tau^2)$. This is the value of $\nu$ that minimizes
+
+$$
+n\,\log Q(\nu)
++
+\sum_{k=1}^{K}\log\!\left(1+\frac{l_k}{\nu}\right),
+\qquad
+Q(\nu)
+=
+c-\sum_{k=1}^{K}\frac{a_k^2}{l_k+\nu},
+$$
+
+where $c$ is the second moment of the outcome on the scale of $\mathbf{G}$ and $\mathbf{h}$. In `BRIERs()`, $n$ is the training (GWAS) sample size `TN`, which is required, and $c = 1$. In `BRIERi()` with a Gaussian outcome, $n$ is the number of training samples and $c = \mathbf{Y}^{\top}\mathbf{Y}$. For a binomial or Poisson outcome in `BRIERi()` the stacking model is the one of `"stacking"`, $\mu = \mathbf{Y}\mathbf{w}$ on the response scale, and the ridge shrinks the weights towards equal weights $1/K$ rather than towards zero, because an all-zero weight vector is not a valid probability or rate: the weights minimize $-\ell(\mathbf{w}) + \frac{\nu}{2}\sum_k G_{kk}(w_k - 1/K)^2$ with $G_{kk} = \sum_i y_{ik}^2$. A large penalty therefore gives the plain average of the external predictions. The penalty is again set by empirical Bayes, from the Laplace approximation of the marginal likelihood, $-2\ell(\widehat{\mathbf{w}}_\nu) + \nu\|\widehat{\boldsymbol\theta}_\nu - \boldsymbol\theta_0\|^2 + \log\det(\mathbf{I} + \mathbf{H}_\theta/\nu)$, where $\theta_k = w_k\sqrt{G_{kk}}$, $\boldsymbol\theta_0$ corresponds to equal weights and $\mathbf{H}_\theta$ is the observed information of $\boldsymbol\theta$. The weights are unconstrained. The fit returns the penalty in `stack$penalty` and the effective number of external models, $\sum_k l_k/(l_k+\nu)$, in `stack$df`.
+
+**A supplied covariance of the external scores (`stack.cov`, `BRIERs()` only).** By default $\mathbf{G} = \mathbf{B}^{\top}\mathbf{R}\mathbf{B}$ is formed with the LD matrix of the fit. The optional argument `stack.cov` supplies a $K \times K$ covariance matrix of the external scores, computed on standardized genotypes, which is used in place of $\mathbf{B}^{\top}\mathbf{R}\mathbf{B}$ by `"stacking"`, `"stacking.c"` and `"stacking.r"`. The vector $\mathbf{h} = \mathbf{B}^{\top}\mathbf{r}$ is unchanged. Models removed by de-duplication are removed from `stack.cov` too.
+
+
+# 5. Penalty and standardization
+
+The objectives of Sections 1 to 3 are written without the sparsity penalty. In all three modules the objective is minimized together with a penalty on the coefficients, along a path of values of $\lambda$. The arguments below are passed through `...` of `BRIERfull()`, `BRIERi()` and `BRIERs()`.
+
+**Penalty.**
+
+- `penalty`: `"LASSO"` (the default), `"MCP"` or `"SCAD"`.
+- `alpha`: the elastic net mixing parameter, in $(0, 1]$, default 1. For predictor $j$ with penalty factor $w_j$, the sparse part of the penalty is applied with $\lambda\,\alpha\,w_j$ and the ridge part with $\lambda\,(1-\alpha)\,w_j$.
+- `gamma`: the concavity parameter of MCP and SCAD. The default is 3 for MCP and 3.7 for SCAD. It must be greater than 1 for MCP and greater than 2 for SCAD.
+- `penalty.factor`: one non-negative multiplier $w_j$ per predictor, default 1. A predictor with multiplier 0 is not penalized.
+
+**Path of $\lambda$.** By default the path has `nlambda = 100` values, equally spaced on the log scale, from the largest value $\lambda_{\max}$, which is computed from the data and divided by `alpha`, down to `lambda.min` times $\lambda_{\max}$. The default of `lambda.min` is $10^{-4}$ in `BRIERfull()` and `BRIERi()` when there are more samples than predictors and 0.05 otherwise, and 0.001 in `BRIERs()`.
+
+**Standardization.** `BRIERfull()` and `BRIERi()` standardize the predictors internally, using the observation weights, and centre a Gaussian outcome. The coefficients are returned on the original scale of the predictors, with an intercept. `BRIERs()` standardizes nothing and its model has no intercept: the coefficients are on the scale of standardized predictors. Validation and test data for a `BRIERs()` model are used as given, so each set must be standardized by its own moments beforehand, and a Gaussian outcome by its own mean and standard deviation.
+
+**How $\eta$ enters the fit.** `BRIERi()` fits the penalized model to the blended response
+
+$$
+\widetilde{\mathbf{Y}}
+=
+\frac{\mathbf{Y} + \sum_{m=1}^{M}\eta_m\,\check{\mathbf{\mu}}_m}{1+\sum_{m=1}^{M}\eta_m},
+$$
+
+where $\check{\mathbf{\mu}}_m$ is the prediction of the $m$-th external model on the response scale. `BRIERs()` uses the corresponding blend of the marginal correlations,
+
+$$
+\widetilde{\mathbf{r}}_{\eta}
+=
+\frac{\mathbf{r} + \sum_{m=1}^{M}\eta_m\,\mathbf{R}\check{\mathbf{\beta}}_m}{1+\sum_{m=1}^{M}\eta_m}.
+$$
+
+`BRIERfull()` fits one weighted model to the pooled data, with weight 1 for each target observation and weight $\eta_m$ for each observation of the $m$-th external cohort; the weights are then rescaled to sum to one.
 
 
 
+# References

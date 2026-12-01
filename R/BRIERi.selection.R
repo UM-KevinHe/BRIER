@@ -8,7 +8,7 @@
 #' @param criteria A string specifying the selection criterion. One of:
 #'   \itemize{
 #'     \item Information criteria (training data):
-#'       \code{"gcv"}, \code{"AIC"}, \code{"BIC"}, \code{"Cp"}.
+#'       \code{"AIC"}, \code{"HQIC"}, \code{"BIC"}, \code{"gcv"}.
 #'     \item Validation criteria (held-out data):
 #'       \code{"gaussian.mspe"}, \code{"gaussian.rsq"},
 #'       \code{"binomial.dev"}, \code{"binomial.mcfrsq"},
@@ -19,10 +19,40 @@
 #'   Required for validation criteria.
 #' @param y.val A numeric response vector for validation (length n_val).
 #'   Required for validation criteria.
-#' @param n Optional integer. Sample size to use for information criteria
-#'   (AIC, BIC, Cp, gcv). Defaults to \code{length(object$y)}.
-#' @param var.y Optional numeric. Response variance to use for Gaussian Cp.
-#'   Defaults to \code{var(object$y)}.
+#' @param n Optional integer. Sample size to use for the information
+#'   criteria. Defaults to \code{length(object$y)}.
+#' @param res.var For a Gaussian outcome under \code{"AIC"}, \code{"HQIC"} or
+#'   \code{"BIC"}: how the residual variance enters the criterion.
+#'   \code{"known"} (default) takes it as \code{y.var * (1 - h2)}.
+#'   \code{"estimated"} estimates it in each model as the mean squared error,
+#'   which gives the classical \code{log(mspe)} form; that form fails when
+#'   there are more predictors than samples. No effect for a binomial or
+#'   Poisson outcome.
+#' @param y.var Optional numeric. Variance of the outcome, used when
+#'   \code{res.var = "known"}. Defaults to \code{var(object$y)}.
+#' @param h2 Proportion of the outcome variance explained by the predictors
+#'   (the SNP heritability when the predictors are genotypes), at least 0 and
+#'   below 1. Used when \code{res.var = "known"}. Defaults to 0.
+#' @param ... Not used. It is here so that a call with the earlier argument
+#'   \code{var.y} stops with a message naming \code{y.var}.
+#'
+#' @details
+#' The information criteria are
+#' \deqn{IC = fit + \kappa \, df / n,}
+#' with \eqn{\kappa = 2} (\code{"AIC"}), \eqn{2 \log \log n}
+#' (\code{"HQIC"}) and \eqn{\log n} (\code{"BIC"}). The degrees of freedom
+#' \eqn{df} are the count of nonzero coefficients (or the trace of the fit made
+#' with \code{df.method}) divided by \eqn{1 + \sum \eta}. The fit term is the
+#' mean deviance for a binomial or Poisson outcome. For a Gaussian outcome it
+#' is \eqn{mspe / (y.var (1 - h2))} with \code{res.var = "known"} and
+#' \eqn{\log(mspe)} with \code{res.var = "estimated"}, where \eqn{mspe} is
+#' the residual sum of squares divided by \eqn{n}. With the default
+#' \code{h2 = 0} the residual variance is taken as the variance of the
+#' outcome, which is too large when the predictors explain much of it, so the
+#' criterion then leans to smaller models.
+#'
+#' The earlier criterion \code{"Cp"} was removed: it is \code{"AIC"} with
+#' \code{res.var = "known"}.
 #'
 #' @return An object of class \code{c("BRIER.selection", "BRIER")} which extends
 #'   the input \code{object} with the following added elements:
@@ -32,7 +62,10 @@
 #'   \item{eta.min.index}{The corresponding row index in \code{eta.grid}.}
 #'   \item{lambda.min}{The lambda value minimising the criterion at \code{eta.min}.}
 #'   \item{lambda.min.index}{The corresponding lambda index.}
-#'   \item{eta.lambda}{A data.frame summarising the optimal lambda for each eta.}
+#'   \item{eta.lambda}{A data.frame summarising the optimal lambda for each eta.
+#'     Its columns \code{eta.at.max} and \code{lambda.at.end} flag a row whose
+#'     eta is the largest value searched, or whose best lambda is the last one
+#'     of its path: a pick with either flag may improve on a wider grid.}
 #' }
 #'
 #' @seealso \code{\link{BRIERi}}, \code{\link{BRIERi.cv}},
@@ -49,7 +82,7 @@
 #' )
 #'
 #' # information criterion
-#' sel <- BRIERi.selection(fit, criteria = "BIC")
+#' sel <- BRIERi.selection(fit, criteria = "HQIC")
 #'
 #' # validation
 #' sel.val <- BRIERi.selection(
@@ -64,20 +97,24 @@
 BRIERi.selection <- function(
   object, 
   criteria = c(
-    "gcv", "AIC", "BIC", "Cp",
+    "gcv", "AIC", "HQIC", "BIC",
     "gaussian.mspe", "gaussian.rsq",
     "binomial.dev", "binomial.mcfrsq", "binomial.tjursq",
     "binomial.auc", "poisson.dev"
   ),
   X.val = NULL, y.val = NULL, 
-  n = NULL, var.y = NULL
+  n = NULL, res.var = c("known", "estimated"), y.var = NULL, h2 = 0,
+  ...
 ) {
 
   if (!inherits(object, "BRIER")) {
     stop("Object must be of class 'BRIER', got '", class(object)[1], "'.", call. = FALSE)
   }
 
+  check_removed_criteria(criteria, module = "BRIERi")
+  check_removed_args(list(...), "BRIERi.selection")
   criteria <- match.arg(criteria)
+  res.var <- match.arg(res.var)
   n.fits <- length(object$res)
 
   # -- Validation-based criteria (need held-out data) --
@@ -102,11 +139,12 @@ BRIERi.selection <- function(
   # -- Information criteria (use training data) --
   } else {
     n <- if (!is.null(n)) n else length(object$y)
-    var.y  <- if (!is.null(var.y)) var.y else var(object$y)
+    s2 <- residual_variance(y.var, h2, object$y)
     eta.lambda <- do.call(rbind, lapply(seq_len(n.fits), function(i) {
-      ic_selection(i, object, n, criteria, dispersion = NULL, var_y = var.y)
+      ic_selection(i, object, n, criteria, res.var = res.var, s2 = s2)
     }))
   }
+  eta.lambda <- selection_boundary(eta.lambda, object)
 
   # -- Find optimal eta and lambda --
   eta.min.index <- which.min(eta.lambda$measure.min)
@@ -225,7 +263,7 @@ validation <- function(i, object, X.val, y.val, criteria) {
 
 # -- Internal helper: information criteria on training data --
 
-ic_selection <- function(i, object, n, criteria, dispersion = NULL, var_y = NULL) {
+ic_selection <- function(i, object, n, criteria, res.var = "known", s2 = NULL) {
 
   fit <- object$res[[i]]
   lambda <- fit$lambda
@@ -248,48 +286,38 @@ ic_selection <- function(i, object, n, criteria, dispersion = NULL, var_y = NULL
   # fit was made with df.method = "divergence" or "lqa"; else the active count.
   df <- (if (!is.null(fit$df.eff)) fit$df.eff else fit$k) / (1 + sum(eta))
 
-  # dispersion
-  if (is.null(dispersion)) {
-    if (family %in% c("binomial", "poisson")) {
-      dispersion <- rep(1, length(lambda))
-    } else if (family == "gaussian") {
-      dispersion <- dev / pmax(n - fit$k, 1)
-    }
-  }
-  if (length(dispersion) == 1L) { dispersion <- rep(dispersion, length(lambda)) }
-  if (length(dispersion) != length(lambda)) {
-    stop("Length of dispersion does not match length of lambda.", call. = FALSE)
-  }
-
+  ## THE CRITERION. IC = -(2 / n) loglik + kappa df / n, with kappa = 2 (AIC),
+  ## 2 log(log(n)) (HQIC) and log(n) (BIC). Up to a constant, -(2 / n) loglik is
+  ##   binomial, Poisson (dispersion 1)        the mean deviance
+  ##   Gaussian, residual variance s2 known    mspe / s2
+  ##   Gaussian, variance estimated per model  log(mspe)
   ## THE n SCALE. BRIERi.eta normalises the observation weights to sum to one, so
-  ## `dev` is a MEAN deviance (RSS / n for a Gaussian outcome). The penalties are
-  ## therefore divided by n, as BRIERs.selection's Cp and GIC already are. Before
-  ## v1.4.4 they were not, which made every penalty n times too heavy: on a
-  ## simulation with 10 true effects in 50 (n = 2000) BIC chose the empty model.
-  ## THE GAUSSIAN SCALE. The criterion penalises the SCALED deviance, RSS / sigma^2,
-  ## so RSS / n on its own ties the choice to the units of y: before v1.4.5, multiplying
-  ## y by 10 took BIC from 12 to 48 of 50 predictors, and by 0.1 to the empty model. For a
-  ## Gaussian outcome AIC and BIC therefore use the profile likelihood, n log(RSS / n) +
-  ## kappa df, divided by n, which needs no sigma^2 and does not move with the units.
-  ## Binomial and Poisson have dispersion 1, so their mean deviance is already scaled.
-  gauss.ic <- family == "gaussian" && criteria %in% c("AIC", "BIC")
-  if (gauss.ic && any(dev <= 0)) { dev[dev <= 0] <- .Machine$double.eps }
-  fit.term <- if (gauss.ic) log(dev) else dev
-  measure <- if (criteria == "AIC") {
-    fit.term + 2 * df / n
-
-  } else if (criteria == "BIC") {
-    fit.term + log(n) * df / n
-
-  } else if (criteria == "Cp") {
-    if (family == "gaussian") {
-      if (is.null(var_y)) {
-        stop("var_y must be provided for Gaussian Cp.", call. = FALSE)
-      }
-      dev / var_y + 2 * df / n
-    } else {
-      dev / dispersion + 2 * df / n - 1
+  ## `dev` is a MEAN deviance (mspe = RSS / n for a Gaussian outcome), and the
+  ## penalty is divided by n, as in BRIERs.selection. Before v1.4.4 it was not,
+  ## which made every penalty n times too heavy.
+  ## THE GAUSSIAN SCALE. mspe on its own ties the pick to the units of y, so it is
+  ## divided by the residual variance (res.var = "known": s2 = y.var (1 - h2)), or
+  ## its logarithm is taken (res.var = "estimated", the profile likelihood). The
+  ## log form needs fewer predictors than samples: once the model can fit the data
+  ## exactly, mspe goes to zero along the path and the largest model always wins.
+  ## That is why "known" is the default.
+  measure <- if (criteria %in% c("AIC", "HQIC", "BIC")) {
+    if (criteria == "HQIC" && n < 3) {
+      stop("HQIC needs a sample size n of at least 3.", call. = FALSE)
     }
+    kappa <- switch(criteria, AIC = 2, HQIC = 2 * log(log(n)), BIC = log(n))
+    fit.term <- if (family != "gaussian") {
+      dev
+    } else if (res.var == "known") {
+      if (is.null(s2) || length(s2) != 1L || !is.finite(s2) || s2 <= 0) {
+        stop("The residual variance y.var * (1 - h2) must be a positive number.", call. = FALSE)
+      }
+      dev / s2
+    } else {
+      if (any(dev <= 0)) { dev[dev <= 0] <- .Machine$double.eps }
+      log(dev)
+    }
+    fit.term + kappa * df / n
 
   } else if (criteria == "gcv") {
     denom <- (1 - df / n)^2
@@ -297,7 +325,7 @@ ic_selection <- function(i, object, n, criteria, dispersion = NULL, var_y = NULL
     (dev / n) / denom
 
   } else {
-    stop("criteria must be one of 'AIC', 'BIC', 'Cp', or 'gcv'.", call. = FALSE)
+    stop("criteria must be one of 'AIC', 'HQIC', 'BIC', or 'gcv'.", call. = FALSE)
   }
 
   min.idx <- which.min(measure)
@@ -315,4 +343,92 @@ ic_selection <- function(i, object, n, criteria, dispersion = NULL, var_y = NULL
       lambda.min       = lambda[min.idx]
     )
   )
+}
+
+
+# -- Internal helper: the criteria names removed with the AIC / HQIC / BIC family --
+#
+# "Cp" and "GIC" are no longer values of `criteria`. A call that still names one
+# stops here with the replacement, before match.arg() can turn it into a generic
+# "should be one of" error.
+
+check_removed_criteria <- function(criteria, module = c("BRIERi", "BRIERs")) {
+  module <- match.arg(module)
+  if (!is.character(criteria) || length(criteria) != 1L) { return(invisible(NULL)) }
+  if (criteria == "Cp") {
+    stop(
+      "criteria = \"Cp\" was removed. Use criteria = \"AIC\": ",
+      if (module == "BRIERi") {
+        "with res.var = \"known\" (the default) it is the same criterion."
+      } else {
+        "it is the same criterion."
+      },
+      call. = FALSE
+    )
+  }
+  if (criteria == "GIC") {
+    stop(
+      "criteria = \"GIC\" was removed. Use criteria = \"BIC\"",
+      if (module == "BRIERs") ": it is the same criterion." else ".",
+      call. = FALSE
+    )
+  }
+  invisible(NULL)
+}
+
+
+# -- Internal helper: arguments that were renamed --
+#
+# `dots` is list(...) of a selection or bopt call. `var.y` was renamed `y.var`.
+# With `others.allowed = FALSE` any other argument in `dots` is an error too
+# (the selection functions take nothing else); the bopt functions pass their
+# own `...` on to the fitter, so they check `var.y` only.
+
+check_removed_args <- function(dots, fn, others.allowed = FALSE) {
+  if ("var.y" %in% names(dots)) {
+    stop(fn, "(): the argument var.y was renamed y.var.", call. = FALSE)
+  }
+  if (!others.allowed && length(dots) > 0L) {
+    stop(
+      fn, "(): unused argument(s): ",
+      paste(if (is.null(names(dots))) rep("", length(dots)) else names(dots), collapse = ", "),
+      call. = FALSE
+    )
+  }
+  invisible(NULL)
+}
+
+
+# -- Internal helper: the residual variance taken as known, y.var * (1 - h2) --
+
+residual_variance <- function(y.var, h2, y) {
+  if (is.null(h2) || length(h2) != 1L || !is.finite(h2) || h2 < 0 || h2 >= 1) {
+    stop("h2 must be a single number, at least 0 and below 1.", call. = FALSE)
+  }
+  y.var <- if (!is.null(y.var)) y.var else stats::var(as.numeric(as.vector(y)))
+  if (length(y.var) != 1L || !is.finite(y.var) || y.var <= 0) {
+    stop("y.var must be a single positive number.", call. = FALSE)
+  }
+  as.numeric(y.var) * (1 - h2)
+}
+
+
+# -- Internal helper: flag picks at the edge of the searched grid --
+#
+# eta.at.max: the row's eta is the largest value searched for at least one
+# external source (a source given a single value is not counted).
+# lambda.at.end: the best lambda of the row is the last one of its path.
+# A pick with either flag may improve on a wider grid.
+
+selection_boundary <- function(eta.lambda, object) {
+  grid <- as.matrix(object$eta.grid)
+  eta.max <- apply(grid, 2, max)
+  searched <- apply(grid, 2, function(x) { length(unique(x)) > 1L })
+  at.max <- vapply(seq_len(nrow(grid)), function(i) {
+    any(searched & grid[i, ] >= eta.max)
+  }, logical(1))
+  n.lambda <- vapply(object$res, function(fit) { length(fit$lambda) }, integer(1))
+  eta.lambda$eta.at.max <- at.max[eta.lambda$eta.index]
+  eta.lambda$lambda.at.end <- eta.lambda$lambda.min.index >= n.lambda[eta.lambda$eta.index]
+  eta.lambda
 }

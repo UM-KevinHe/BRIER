@@ -11,7 +11,8 @@
 #                                         summary statistics and the LD alone
 #       -> rank by THAT screen's own statistic
 #         -> de-duplicate at `dedup.cor`, IN RANK ORDER
-#           -> optionally keep the best K
+#           -> optionally fall back to the whole panel when too few are left
+#             -> optionally keep the best K
 #
 # The two screens are EXCLUSIVE ALTERNATIVES. Chaining them, so that a model
 # must clear both, is a different and stricter rule: measured on the ten-trait
@@ -29,8 +30,8 @@
 #' Screen a panel of external models against a target
 #'
 #' Runs the screening cascade: remove degenerate models, apply exactly one
-#' screen, rank the survivors, de-duplicate them in rank order and optionally
-#' keep the best K.
+#' screen, rank the survivors, de-duplicate them in rank order, optionally fall
+#' back to the whole panel when too few are left, and optionally keep the best K.
 #'
 #' Which screen runs is decided by what is supplied, and the two are mutually
 #' exclusive. Supplying \code{fit}, \code{X.val} and \code{y.val} selects the
@@ -49,8 +50,12 @@
 #'
 #' Both legs must pass, and each relative bar is CLIPPED BY THE NULL MODEL:
 #'
-#' \deqn{\mathrm{loss}_{ext} \le \min(\mathrm{bar}^{-1}\,\mathrm{loss}_{target},\ \mathrm{loss}_{null})}
-#' \deqn{\mathrm{acc}_{ext} \ge \max(\mathrm{bar}\,\mathrm{acc}_{target},\ \mathrm{acc}_{floor})}
+#' \deqn{\mathrm{loss}_{ext} \le \min(\mathrm{loss}_{target},\ \mathrm{loss}_{null}) / \mathrm{bar}}
+#' \deqn{\mathrm{acc}_{ext} \ge \mathrm{bar} \times \max(\mathrm{acc}_{target},\ \mathrm{acc}_{floor})}
+#'
+#' The tolerance \code{bar} is applied to the clipped reference, on the ratios
+#' averaged over folds. At the default \code{bar = 1} an external must do at
+#' least as well as both the target-only model and the null model on each leg.
 #'
 #' The clips are load bearing in both directions. Without the loss cap the bar
 #' goes slack exactly when the target is weak, so a target at MSPE 1.0 would
@@ -60,6 +65,17 @@
 #' \code{ratio_loss} and \code{ratio_acc}, both oriented so that a value at or
 #' above 1 means the external beat its reference, and both averaged over folds
 #' PAIRED WITHIN FOLD so that fold difficulty cancels.
+#'
+#' THE SCALE OF THE FOLDS. For a \code{BRIERs} fit, whose model is on the
+#' standardised scale, the predictors of every fold are standardised, each piece
+#' by its OWN moments: the training folds together and the held-out fold
+#' separately. A set on which a model is evaluated is standardised within
+#' itself, never with the moments of the set it was tuned on. For a
+#' \code{BRIERi} fit the folds are used as given (\code{standardize = FALSE},
+#' for a model trained on data as collected) or standardised in the same way
+#' (\code{standardize = TRUE}, for a model trained on standardised data). With
+#' folds as given, a gaussian outcome is not transformed either, and the null
+#' model is the training folds' mean.
 #'
 #' The accuracy floor uses the FOLD's n, not the split's. Each metric is
 #' measured on roughly \code{1/nfolds} of the samples, and averaging folds cuts
@@ -96,16 +112,16 @@
 #'   dropped.
 #' @param fit A \code{BRIER} fit of the target at \code{eta = 0}, supplying the
 #'   coefficient path the folds re-select on. Required by the CV screen.
-#' @param X.val,y.val The validation split, on the RAW scale. Standardisation
-#'   moments are taken from each fold's training folds and applied to the
-#'   held-out fold, so a pre-standardised split would let the held-out samples
-#'   set their own scale.
+#' @param X.val,y.val The validation split, as collected (not standardised).
+#'   The folds are cut inside the function, so the standardisation has to
+#'   happen inside it too: see the section on the scale of the folds.
 #' @param covariates An optional n x q matrix or data frame of covariates to
-#'   residualise \code{y.val} against. For a gaussian outcome, \code{y.val} is
-#'   residualised on these (when given) and then STANDARDISED, both refitted
-#'   SEPARATELY within each piece of each fold so neither piece sees the other.
-#'   The result does not depend on the scale \code{y.val} is supplied on. Binary
-#'   and count outcomes are used as given.
+#'   residualise \code{y.val} against, used when the folds are standardised (a
+#'   \code{BRIERs} fit, or \code{standardize = TRUE}). For a gaussian outcome,
+#'   \code{y.val} is then residualised on these (when given) and STANDARDISED,
+#'   both refitted SEPARATELY within each piece of each fold so neither piece
+#'   sees the other, and the result does not depend on the scale \code{y.val}
+#'   is supplied on. Binary and count outcomes are used as given.
 #' @param corr A length-p vector of the target's marginal correlations.
 #'   Required by the validation-free screen.
 #' @param XtX A p x p LD matrix, sparse or dense. Required by the
@@ -117,8 +133,21 @@
 #'   Defaults to 1, meaning the external must match the target-only model.
 #' @param nfolds Number of cross-validation folds. Defaults to 3.
 #' @param seed Seed for the fold assignment. \code{NULL} leaves the RNG alone.
+#' @param standardize For a \code{BRIERi} fit only: whether the folds of the
+#'   CV screen are standardised. \code{FALSE} (default) uses the validation
+#'   data as given, which is right for a model trained on data as collected;
+#'   \code{TRUE} is for a model trained on standardised \code{X} and \code{y}.
+#'   A \code{BRIERs} fit is always screened on standardised folds, whatever this
+#'   argument says.
 #' @param dedup.cor Absolute cosine similarity at which a survivor counts as a
 #'   duplicate of one already kept. \code{NULL} or \code{NA} disables the step.
+#' @param min.pass The fallback, off by default (\code{NULL}). When fewer than
+#'   \code{min.pass} models are left after the screen and de-duplication, the
+#'   screen is set aside: every non-degenerate model of the panel is ranked on
+#'   the screen's statistic and de-duplicated in rank order, and that set is
+#'   returned. A screened set of two or three models is a poor basis for a
+#'   stacked external, and the whole panel is the safer choice then. The
+#'   ten-trait application used \code{min.pass = 5}.
 #' @param top.k Keep only the best K survivors after de-duplication.
 #'   \code{NULL} keeps them all.
 #' @param degenerate.tol A model whose coefficients are all zero, or whose PRS
@@ -133,13 +162,23 @@
 #'     and label, its nonzero count, whether it was degenerate, the screen's own
 #'     statistics, \code{keep} (passed the screen), \code{dedup} (survived
 #'     de-duplication and the top-K cut) and \code{rank} (position among the
-#'     final set, 1 is best, NA for a model that did not reach it).}
+#'     final set, 1 is best, NA for a model that did not reach it). Under the
+#'     fallback \code{keep} still says which models passed the screen, while
+#'     \code{dedup} and \code{rank} describe the final set.}
 #'   \item{screen}{Which screen ran, \code{"cv"} or \code{"validation-free"}.}
 #'   \item{survivors}{Indices passing the screen, before de-duplication.}
 #'   \item{kept}{Indices of the final set, IN RANK ORDER.}
+#'   \item{fallback}{\code{TRUE} when \code{min.pass} was not reached and the
+#'     final set is the whole non-degenerate panel, de-duplicated.}
+#'   \item{n.screened}{Size of the screened and de-duplicated set, the number
+#'     compared with \code{min.pass}.}
 #'   \item{rank.statistic}{The column \code{kept} was ordered on.}
-#'   \item{n.degenerate,n.screened.out,n.deduplicated}{What each stage removed.}
-#'   \item{bar,nfolds,floor}{The settings the screen actually used.}
+#'   \item{n.degenerate,n.screened.out,n.deduplicated}{What each stage removed.
+#'     Under the fallback \code{n.deduplicated} is the number removed from the
+#'     whole panel.}
+#'   \item{bar,nfolds,standardized,floor,min.pass}{The settings the screen
+#'     actually used; \code{standardized} says whether the folds of the CV
+#'     screen were standardised.}
 #' }
 #'
 #' @seealso \code{\link{dedupExternals}}, \code{\link{BRIERi}},
@@ -172,13 +211,18 @@ screenExternals <- function(
   bar = 1,
   nfolds = 3L,
   seed = NULL,
+  standardize = FALSE,
   dedup.cor = 0.9,
+  min.pass = NULL,
   top.k = NULL,
   degenerate.tol = 1e-8,
   labels = NULL,
   trace = FALSE
 ) {
   family <- match.arg(family)
+  if (!is.logical(standardize) || length(standardize) != 1L || is.na(standardize)) {
+    stop("standardize must be TRUE or FALSE.", call. = FALSE)
+  }
   B <- as.matrix(beta.external)
   M <- ncol(B)
   if (M < 1L) { stop("The external panel is empty: nothing to screen.", call. = FALSE) }
@@ -189,6 +233,9 @@ screenExternals <- function(
   if (length(labels) != M) {
     stop(sprintf("labels has length %d but the panel has %d models.", length(labels), M),
          call. = FALSE)
+  }
+  if (!is.null(min.pass) && (length(min.pass) != 1L || !is.finite(min.pass) || min.pass < 1)) {
+    stop("min.pass must be NULL or one positive number.", call. = FALSE)
   }
 
   ## WHICH SCREEN. Exclusive by construction: supplying the inputs for both is
@@ -209,7 +256,7 @@ screenExternals <- function(
 
   st <- if (has.cv) {
     .screen_cv(B, fit, X.val, y.val, covariates, family, bar, nfolds, seed,
-               degenerate.tol, trace)
+               degenerate.tol, trace, standardize)
   } else {
     .screen_valfree(B, corr, XtX, n, family, degenerate.tol)
   }
@@ -238,6 +285,32 @@ screenExternals <- function(
     idx <- idx[dd$keep]
   }
 
+  ## FALLBACK, off by default. With fewer than min.pass models left, the screen
+  ## is set aside: every non-degenerate model is ranked on the same statistic
+  ## and de-duplicated in rank order, as the screened set was. `keep` and
+  ## `survivors` still record what the screen itself decided.
+  n.screened <- length(idx)
+  fallback <- FALSE
+  if (!is.null(min.pass) && n.screened < min.pass) {
+    fallback <- TRUE
+    idx <- which(!st$stats$degenerate)
+    if (length(idx)) {
+      v <- score[idx]; v[!is.finite(v)] <- -Inf
+      idx <- idx[order(-v, labels[idx])]
+    }
+    n.dedup <- 0L
+    if (length(idx) >= 2L && !is.null(dedup.cor) && !is.na(dedup.cor)) {
+      dd <- dedupExternals(B[, idx, drop = FALSE], cor.min = dedup.cor,
+                           labels = labels[idx])
+      n.dedup <- length(idx) - length(dd$keep)
+      idx <- idx[dd$keep]
+    }
+    message(sprintf(
+      "screenExternals: %d model(s) left after the screen, fewer than min.pass = %g. Falling back to the whole panel: %d model(s) after de-duplication.",
+      n.screened, min.pass, length(idx)
+    ))
+  }
+
   ## STAGE 4, the optional top-K cut. A study-design choice, not a property of
   ## the screen, which is why it is off by default.
   if (!is.null(top.k) && is.finite(top.k) && top.k > 0L && length(idx) > top.k) {
@@ -259,13 +332,17 @@ screenExternals <- function(
     screen         = st$screen,
     survivors      = survivors,
     kept           = idx,
+    fallback       = fallback,
+    n.screened     = n.screened,
     rank.statistic = st$rank.statistic,
     n.degenerate   = sum(out.stats$degenerate),
     n.screened.out = sum(!out.stats$degenerate & !out.stats$keep),
     n.deduplicated = n.dedup,
     bar            = if (has.cv) bar else NA_real_,
     nfolds         = if (has.cv) as.integer(nfolds) else NA_integer_,
+    standardized   = if (has.cv) (!is.null(fit$XtY) || standardize) else NA,
     floor          = st$floor,
+    min.pass       = if (is.null(min.pass)) NA_real_ else min.pass,
     family         = family
   ), class = "BRIER.screen")
 }
@@ -364,7 +441,7 @@ screenExternals <- function(
 #'
 #' @keywords internal
 .screen_cv <- function(B, fit, X.val, y.val, covariates, family, bar, nfolds,
-                       seed, tol, trace) {
+                       seed, tol, trace, standardize = FALSE) {
   X.val <- as.matrix(X.val)
   y.val <- as.numeric(y.val)
   N <- nrow(X.val)
@@ -388,6 +465,17 @@ screenExternals <- function(
   ## BRIERs fits carry XtY and no response; BRIERi fits carry the response. The
   ## two have different selection entry points and the same class.
   summary.module <- !is.null(fit$XtY)
+  ## THE SCALE OF THE FOLDS. A BRIERs model lives on the standardised scale, so
+  ## its folds are always standardised. A BRIERi model lives on the scale it was
+  ## trained on: its folds are used as given unless the caller says the training
+  ## data were standardised.
+  std.folds <- summary.module || isTRUE(standardize)
+  if (!std.folds && !is.null(covariates)) {
+    stop(paste0("covariates are only used when the folds are standardised: the outcome is ",
+                "residualised and then standardised within each piece. With a BRIERi fit ",
+                "on data as collected, leave covariates NULL (or set standardize = TRUE ",
+                "if the model was trained on standardised data)."), call. = FALSE)
+  }
   M <- ncol(B)
   bin <- identical(family, "binomial")
   ## A BINARY outcome's intercept follows the TARGET, because the screen only ever
@@ -416,7 +504,7 @@ screenExternals <- function(
   ## Binary and count outcomes are left on their own scale.
   within.resid <- function(i) {
     yi <- y.val[i]
-    if (!identical(family, "gaussian")) { return(yi) }
+    if (!identical(family, "gaussian") || !std.folds) { return(yi) }
     if (!is.null(covariates)) {
       Ci <- as.data.frame(covariates)[i, , drop = FALSE]
       yi <- as.numeric(stats::residuals(stats::lm(
@@ -438,16 +526,27 @@ screenExternals <- function(
     n.h <- length(hold)
     y.trn <- within.resid(trn); y.hold <- within.resid(hold)
 
-    ## Standardise on the TRAINING folds and carry those constants into the
-    ## held-out fold. X is a predictor: the model must meet the held-out samples
-    ## on the scale it was trained on.
-    sx <- standardize_X(X.val[trn, , drop = FALSE])
-    ctr <- sx$center; scl <- sx$scale
-    bad <- !is.finite(scl) | scl <= 0
-    scl[bad] <- 1
-    Xt <- sx$standardized
-    Xh <- sweep(sweep(X.val[hold, , drop = FALSE], 2L, ctr, "-"), 2L, scl, "/")
-    if (any(bad)) { Xt[, bad] <- 0; Xh[, bad] <- 0 }
+    ## WITHIN-FOLD STANDARDISATION, each piece by its OWN moments: the training
+    ## folds together, the held-out fold separately. A set that a model is
+    ## evaluated on is standardised within itself, never with the moments of
+    ## the set it was tuned on (81_cv_baseline.R's BRIER_CV_HOLD_STD=own, the
+    ## rule of the ten-trait application). Until 2026-11-29 the held-out fold
+    ## carried the training folds' moments. A column with no spread in a piece
+    ## is set to zero in that piece; one with no spread in the training folds is
+    ## zero in both.
+    if (std.folds) {
+      sx <- standardize_X(X.val[trn, , drop = FALSE])
+      Xt <- sx$standardized
+      bad <- !is.finite(sx$scale) | sx$scale <= 0
+      sh <- standardize_X(X.val[hold, , drop = FALSE])
+      Xh <- sh$standardized
+      bad.h <- !is.finite(sh$scale) | sh$scale <= 0
+      if (any(bad.h)) { Xh[, bad.h] <- 0 }
+      if (any(bad)) { Xt[, bad] <- 0; Xh[, bad] <- 0 }
+    } else {
+      Xt <- X.val[trn, , drop = FALSE]
+      Xh <- X.val[hold, , drop = FALSE]
+    }
 
     ## THE TARGET REFERENCE. lambda is chosen on the training folds and scored on
     ## the held-out fold. Nothing is refitted: the path came from `fit`.
@@ -467,8 +566,12 @@ screenExternals <- function(
       evalMetric(rep(mean(y.trn), n.h), y.hold, mm[["loss"]])
     } else if (bin) {
       evalMetric(rep(0.5, n.h), y.hold, mm[["loss"]])
-    } else {
+    } else if (std.folds) {
+      ## a standardised outcome predicted by its own mean
       1 - 1 / n.h
+    } else {
+      ## an outcome as collected, predicted by the training folds' mean
+      evalMetric(rep(mean(y.trn), n.h), y.hold, mm[["loss"]])
     }
     acc.fl <- .acc_floor(family, n.h)
     loss.ref <- min(t.loss, null.loss)
@@ -547,12 +650,23 @@ screenExternals <- function(
 print.BRIER.screen <- function(x, ...) {
   cat(sprintf("BRIER screen: %s, %s outcome\n", x$screen, x$family))
   n <- nrow(x$externals)
-  cat(sprintf("  %d candidates -> %d non-degenerate -> %d survivors -> %d after dedup",
-              n, n - x$n.degenerate, length(x$survivors), sum(x$externals$dedup)))
-  if (length(x$kept) < length(x$survivors) - x$n.deduplicated) {
-    cat(" and the top-K cut")
+  if (isTRUE(x$fallback)) {
+    cat(sprintf("  %d candidates -> %d non-degenerate -> %d survivors -> %d after dedup\n",
+                n, n - x$n.degenerate, length(x$survivors), x$n.screened))
+    cat(sprintf("  FALLBACK (fewer than min.pass = %g): the whole panel -> %d after dedup",
+                x$min.pass, (n - x$n.degenerate) - x$n.deduplicated))
+    if (length(x$kept) < (n - x$n.degenerate) - x$n.deduplicated) {
+      cat(" and the top-K cut")
+    }
+    cat("\n")
+  } else {
+    cat(sprintf("  %d candidates -> %d non-degenerate -> %d survivors -> %d after dedup",
+                n, n - x$n.degenerate, length(x$survivors), sum(x$externals$dedup)))
+    if (length(x$kept) < length(x$survivors) - x$n.deduplicated) {
+      cat(" and the top-K cut")
+    }
+    cat("\n")
   }
-  cat("\n")
   if (identical(x$screen, "cv")) {
     cat(sprintf("  %d folds, both legs at bar %.4g, ranked on %s\n",
                 x$nfolds, x$bar, x$rank.statistic))

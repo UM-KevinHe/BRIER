@@ -244,12 +244,12 @@
 
 # -- Internal: score one fitted eta with the module's own selection helper --
 
-.bopt_score_i <- function(fit, eta, criteria, X.val, y.val, n, var.y, y) {
+.bopt_score_i <- function(fit, eta, criteria, X.val, y.val, n, res.var, s2, y) {
   object <- list(res = list(fit), eta.grid = matrix(eta, nrow = 1L), y = y)
   if (criteria %in% .bopt_val_criteria()) {
     validation(1L, object, X.val, y.val, criteria)
   } else {
-    ic_selection(1L, object, n, criteria, dispersion = NULL, var_y = var.y)
+    ic_selection(1L, object, n, criteria, res.var = res.var, s2 = s2)
   }
 }
 
@@ -284,20 +284,25 @@
 #' number of sources and quickly becomes infeasible.
 #'
 #' @param X A numeric matrix of predictors (n x p).
-#' @param y A numeric response vector of length n.
+#' @param y A numeric response: a vector of length n or a one-column matrix.
 #' @param family A string: "gaussian", "binomial", or "poisson".
 #' @param beta.external A \code{(p + 1) x M} matrix of external coefficients
 #'   with the intercept in the first row.
 #' @param multi.method External aggregation strategy: "ind", "PCA", "stacking",
-#'   or "stacking.c". Passed to \code{\link{BRIERi}}'s external reduction, which is
-#'   computed once and reused across every evaluation.
+#'   "stacking.c", or "stacking.r". Passed to \code{\link{BRIERi}}'s external
+#'   reduction, which is computed once and reused across every evaluation.
 #' @param optim.args A list of control arguments for the stacking optimizer.
 #' @param criteria Selection criterion, as in \code{\link{BRIERi.selection}}.
-#'   Information criteria ("gcv", "AIC", "BIC", "Cp") need no held-out data;
+#'   Information criteria ("gcv", "AIC", "HQIC", "BIC") need no held-out data;
 #'   validation criteria require \code{X.val} and \code{y.val}.
 #' @param X.val,y.val Held-out validation data, required for validation criteria.
-#' @param n,var.y Optional overrides for the sample size and response variance
-#'   used by the information criteria.
+#' @param n Optional override for the sample size used by the information
+#'   criteria.
+#' @param res.var,y.var,h2 The residual variance of a Gaussian outcome under
+#'   "AIC", "HQIC" or "BIC", as in \code{\link{BRIERi.selection}}:
+#'   \code{res.var = "known"} (default) takes it as \code{y.var * (1 - h2)},
+#'   with \code{y.var} defaulting to \code{var(y)} and \code{h2} to 0;
+#'   \code{res.var = "estimated"} uses the \code{log(mspe)} form.
 #' @param bounds A named list of length-2 numeric vectors giving the search box
 #'   for each eta, for example \code{list(eta_1 = c(0, 10))}. Defaults to
 #'   \code{c(0, 10)} per external model. The lower bound cannot be negative.
@@ -357,14 +362,16 @@
 BRIERi.bopt <- function(
   X, y, family = c("gaussian", "binomial", "poisson"),
   beta.external = rep(0, ncol(X) + 1),
-  multi.method = c("ind", "PCA", "stacking", "stacking.c"), optim.args = list(),
+  multi.method = c("ind", "PCA", "stacking", "stacking.c", "stacking.r"),
+  optim.args = list(),
   criteria = c(
-    "gcv", "AIC", "BIC", "Cp",
+    "gcv", "AIC", "HQIC", "BIC",
     "gaussian.mspe", "gaussian.rsq",
     "binomial.dev", "binomial.mcfrsq", "binomial.tjursq",
     "binomial.auc", "poisson.dev"
   ),
-  X.val = NULL, y.val = NULL, n = NULL, var.y = NULL,
+  X.val = NULL, y.val = NULL,
+  n = NULL, res.var = c("known", "estimated"), y.var = NULL, h2 = 0,
   bounds = NULL, init.grid = NULL, init.points = 10L, n.iter = 15L,
   acq = "ucb", kappa = 2.576, acq.eps = 0,
   kernel = list(type = "exponential", power = 2),
@@ -376,11 +383,14 @@ BRIERi.bopt <- function(
 
   family <- match.arg(family)
   multi.method <- match.arg(multi.method)
+  check_removed_criteria(criteria, module = "BRIERi")
+  check_removed_args(list(...), "BRIERi.bopt", others.allowed = TRUE)
   criteria <- match.arg(criteria)
+  res.var <- match.arg(res.var)
 
   # -- Validation of y (mirrors BRIERi) --
   if (is.data.frame(y)) { y <- as.matrix(y) }
-  if (is.vector(y)) { y <- matrix(y) }
+  if (length(dim(y)) != 2L) { y <- matrix(as.vector(y)) }
   if (ncol(y) > 1) { stop("y must be a vector or a single column matrix.", call. = FALSE) }
   if (any(is.na(y))) { stop("Missing data (NA's) detected in y.", call. = FALSE) }
 
@@ -458,7 +468,7 @@ BRIERi.bopt <- function(
   null.dev <- calcNullDev(X, y, rep(1, nrow(X)) / nrow(X), penalty.factor, family)
 
   n <- if (!is.null(n)) n else length(y)
-  var.y <- if (!is.null(var.y)) var.y else var(y)
+  s2 <- if (criteria %in% .bopt_val_criteria()) NULL else residual_variance(y.var, h2, y)
 
   bounds <- .bopt_bounds(bounds, M, "external model(s)")
   init.grid <- .bopt_init_grid(init.grid, bounds, M)
@@ -467,7 +477,7 @@ BRIERi.bopt <- function(
     args <- fit.args
     args$eta <- as.numeric(eta)
     fit <- do.call(BRIERi.eta, args)
-    row <- .bopt_score_i(fit, eta, criteria, X.val, y.val, n, var.y, y)
+    row <- .bopt_score_i(fit, eta, criteria, X.val, y.val, n = n, res.var = res.var, s2 = s2, y = y)
     list(fit = fit, row = row)
   }
 
@@ -519,20 +529,24 @@ BRIERi.bopt <- function(
 #' @param beta.external A \code{p x M} matrix of external coefficients, with no
 #'   intercept row.
 #' @param multi.method External aggregation strategy: "ind", "PCA", "stacking",
-#'   or "stacking.c".
-#' @param optim.args A list of control arguments for the stacking optimizer.
+#'   "stacking.c", or "stacking.r" (ridge stacking, which needs \code{TN}).
+#' @param optim.args Not used: summary-level stacking is solved in closed form.
+#'   Kept so that the signature parallels \code{\link{BRIERi.bopt}}.
 #' @param criteria Selection criterion, as in \code{\link{BRIERs.selection}}.
-#'   Summary criteria are "Cp", "GIC" (need \code{TN}) and "pseu.val";
+#'   Summary criteria are "AIC", "HQIC", "BIC" (need \code{TN}) and "pseu.val";
 #'   validation criteria require \code{X.val} and \code{y.val}.
 #' @param X.val,y.val Held-out validation data, required for validation
-#'   criteria. \code{X.val} must already be standardized, and \code{y.val} must
-#'   also be standardized when \code{family = "gaussian"}, because BRIER.S
+#'   criteria. \code{X.val} must already be standardized by its own moments,
+#'   and \code{y.val} too when \code{family = "gaussian"}, because BRIER.S
 #'   returns standardized coefficients and nothing is standardized internally.
+#'   A warning is given when they are clearly not standardized.
 #' @param XtX.val,sumstats.val Optional held-out LD matrix and summary
 #'   statistics used by \code{"pseu.val"}. Default to the fitting \code{XtX}
 #'   and \code{sumstats}.
-#' @param TN Training cohort sample size, required for "Cp" and "GIC".
-#' @param h2 Optional heritability estimate for "Cp" and "GIC". Defaults to 0.
+#' @param TN Training cohort sample size, required for "AIC", "HQIC" and "BIC"
+#'   and for \code{multi.method = "stacking.r"}.
+#' @param h2 Heritability of the outcome for "AIC", "HQIC" and "BIC", at least 0
+#'   and below 1. Defaults to 0.
 #' @param bounds A named list of length-2 numeric vectors giving the search box
 #'   for each eta. Defaults to \code{c(0, 10)} per external model.
 #' @param init.grid Optional initial design, as in \code{\link{BRIERi.bopt}}.
@@ -550,6 +564,9 @@ BRIERi.bopt <- function(
 #'   before the search starts, keeping the first occurrence of each
 #'   near-identical set. \code{NULL} or \code{NA} disables the step. See
 #'   \code{\link{dedupExternals}}.
+#' @param stack.cov Optional M x M covariance matrix of the external scores,
+#'   used as the stacking Gram matrix by the stacking methods. See
+#'   \code{\link{BRIERs}}.
 #' @param ... Further arguments passed to \code{\link{BRIERs.eta}}.
 #'
 #' @return An object of class \code{c("BRIER.bopt", "BRIER.selection", "BRIER")},
@@ -577,26 +594,29 @@ BRIERi.bopt <- function(
 BRIERs.bopt <- function(
   sumstats, XtX, family = c("gaussian", "binomial", "poisson"),
   beta.external = rep(0, nrow(sumstats)),
-  multi.method = c("ind", "PCA", "stacking", "stacking.c"), optim.args = list(),
+  multi.method = c("ind", "PCA", "stacking", "stacking.c", "stacking.r"),
+  optim.args = list(),
   criteria = c(
-    "Cp", "GIC", "pseu.val",
+    "AIC", "HQIC", "BIC", "pseu.val",
     "gaussian.mspe", "gaussian.rsq",
     "binomial.dev", "binomial.mcfrsq", "binomial.tjursq",
     "binomial.auc", "poisson.dev"
   ),
   X.val = NULL, y.val = NULL,
-  XtX.val = NULL, sumstats.val = NULL, TN = NULL, h2 = NULL,
+  XtX.val = NULL, sumstats.val = NULL, TN = NULL, h2 = 0,
   bounds = NULL, init.grid = NULL, init.points = 10L, n.iter = 15L,
   acq = "ucb", kappa = 2.576, acq.eps = 0,
   kernel = list(type = "exponential", power = 2),
   verbose = TRUE,
   pca.var = 0.8,
   dedup.cor = 0.9,
+  stack.cov = NULL,
   ...
 ) {
 
   family <- match.arg(family)
   multi.method <- match.arg(multi.method)
+  check_removed_criteria(criteria, module = "BRIERs")
   criteria <- match.arg(criteria)
 
   # -- Validate summary statistics (mirrors BRIERs) --
@@ -642,8 +662,9 @@ BRIERs.bopt <- function(
     if (nrow(X.val) != length(y.val)) {
       stop("X.val and y.val do not have the same number of observations.", call. = FALSE)
     }
+    .warn_val_scale(X.val, y.val, criteria)
   } else {
-    if (criteria %in% c("Cp", "GIC") && is.null(TN)) {
+    if (criteria %in% c("AIC", "HQIC", "BIC") && is.null(TN)) {
       stop("Training sample size TN must be provided for ", criteria, ".", call. = FALSE)
     }
     if (is.null(XtX.val)) { XtX.val <- XtX }
@@ -652,8 +673,12 @@ BRIERs.bopt <- function(
 
   ## Redundant sources go first: the stacking solve inverts t(B) XtX B, which is
   ## singular the moment two columns carry the same information.
+  stack.cov <- .check_stack_cov(stack.cov, NCOL(beta.external), multi.method)
   dedup <- .dedup_and_report(beta.external, dedup.cor, intercept.row = FALSE)
   beta.external <- dedup$beta.external
+  if (!is.null(stack.cov) && dedup$applied) {
+    stack.cov <- stack.cov[dedup$keep, dedup$keep, drop = FALSE]
+  }
   if (dedup$applied && !is.null(bounds) && length(bounds) == dedup$M.in) {
     ## Names are dropped so the survivors are renumbered eta_1 .. eta_M rather
     ## than keeping the gaps of the panel they came from, which would disagree
@@ -666,7 +691,7 @@ BRIERs.bopt <- function(
   }
 
   # -- External reduction: computed once, reused every step --
-  ext <- calcExtXtY(XtX, XtY, beta.external, multi.method, pca.var)
+  ext <- calcExtXtY(XtX, XtY, beta.external, multi.method, pca.var, TN, stack.cov)
   XtY.external <- ext$XtY.external
   M <- ncol(XtY.external)
 
@@ -735,10 +760,10 @@ BRIERs.bopt <- function(
 #' Note that \code{BRIERfull} requires at least one external cohort and cannot
 #' fit a target-only model. Setting an eta bound to include 0 downweights an
 #' external cohort to zero weight, which is not the same as a target-only fit;
-#' use \code{BRIERi} with \code{eta = 0} for that baseline.
+#' use \code{BRIERi} with \code{eta.list = 0} for that baseline.
 #'
 #' @param X A numeric matrix of pooled predictors (n x p).
-#' @param y A numeric response vector of length n.
+#' @param y A numeric response: a vector of length n or a one-column matrix.
 #' @param cohort An integer vector of length n: 0 for target samples, positive
 #'   integers for external cohorts.
 #' @param family A string: "gaussian", "binomial", or "poisson".
@@ -798,7 +823,7 @@ BRIERfull.bopt <- function(
 
   # -- Validation of y (mirrors BRIERfull) --
   if (is.data.frame(y)) { y <- as.matrix(y) }
-  if (is.vector(y)) { y <- matrix(y) }
+  if (length(dim(y)) != 2L) { y <- matrix(as.vector(y)) }
   if (ncol(y) > 1) { stop("y must be a vector or a single column matrix.", call. = FALSE) }
   if (any(is.na(y))) { stop("Missing data (NA's) detected in y.", call. = FALSE) }
 
@@ -879,7 +904,8 @@ BRIERfull.bopt <- function(
     args$weights <- w
     fit <- do.call(BRIERi.eta, args)
     fit$eta <- as.numeric(eta)
-    row <- .bopt_score_i(fit, eta, criteria, X.val, y.val, NULL, NULL, y)
+    ## BRIERfull.selection is validation only, so no information-criterion settings
+    row <- .bopt_score_i(fit, eta, criteria, X.val, y.val, n = NULL, res.var = "known", s2 = NULL, y = y)
     list(fit = fit, row = row)
   }
 

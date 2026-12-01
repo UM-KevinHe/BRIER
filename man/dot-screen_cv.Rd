@@ -15,7 +15,8 @@
   nfolds,
   seed,
   tol,
-  trace
+  trace,
+  standardize = FALSE
 )
 }
 \description{

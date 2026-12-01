@@ -1,0 +1,10 @@
+resource	kind	ancestry	panel	path	bytes	md5	url	description
+LD_AFR_1000G	ld_panel	AFR	1000G	public_ld/LD_AFR_1000G.tar	4462243840	60fba7a6ae6be354da41a7b257bc2e1f	NA	block LD, 1000 Genomes AFR, HapMap3 SNPs, chr 1 to 22
+LD_AFR_UKBB	ld_panel	AFR	UKBB	public_ld/LD_AFR_UKBB.tar	4719912960	b22c273e5aeaf092ed0180fd6dcece6c	NA	block LD, UK Biobank AFR (PRS-CSx panel), HapMap3 SNPs, chr 1 to 22
+LD_EAS_1000G	ld_panel	EAS	1000G	public_ld/LD_EAS_1000G.tar	4462694400	0a78fe3da470d208869c328f4cfb9aa0	NA	block LD, 1000 Genomes EAS, HapMap3 SNPs, chr 1 to 22
+LD_EAS_UKBB	ld_panel	EAS	UKBB	public_ld/LD_EAS_UKBB.tar	5682749440	3a16cafaa46c56d589ca675f23bec66b	NA	block LD, UK Biobank EAS (PRS-CSx panel), HapMap3 SNPs, chr 1 to 22
+LD_EUR_1000G	ld_panel	EUR	1000G	public_ld/LD_EUR_1000G.tar	4748615680	d53fc9f46faa04c8ce2155d108febbe0	NA	block LD, 1000 Genomes EUR, HapMap3 SNPs, chr 1 to 22
+LD_EUR_UKBB	ld_panel	EUR	UKBB	public_ld/LD_EUR_UKBB.tar	6182533120	45d5d81613d37d71f087cf29f499be2c	NA	block LD, UK Biobank EUR (PRS-CSx panel), HapMap3 SNPs, chr 1 to 22
+TCGA_example	example	NA	NA	TCGA_example/	NA	NA	NA	worked example: TCGA tumour mutational burden from gene expression, all three modules
+panAFR_example	example	AFR	NA	panAFR_example/	NA	NA	NA	worked example: Pan-UKB AFR height GWAS with a PGS Catalog external, BRIERs
+simulated_example	example	NA	NA	simulated_example/	NA	NA	NA	worked example: the package's simulated datasets, all three modules
