@@ -19,7 +19,7 @@ individual-level shape. One routine so the two shapes cannot drift apart."></hea
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -68,7 +68,16 @@ individual-level shape. One routine so the two shapes cannot drift apart.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">stack_weights</span><span class="op">(</span><span class="va">G</span>, <span class="va">h</span>, constrain <span class="op">=</span> <span class="cn">FALSE</span>, tol <span class="op">=</span> <span class="fl">1e-12</span>, kkt_tol <span class="op">=</span> <span class="fl">1e-08</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">stack_weights</span><span class="op">(</span></span>
+<span>  <span class="va">G</span>,</span>
+<span>  <span class="va">h</span>,</span>
+<span>  constrain <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  tol <span class="op">=</span> <span class="fl">1e-12</span>,</span>
+<span>  kkt_tol <span class="op">=</span> <span class="fl">1e-08</span>,</span>
+<span>  ridge <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  n <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  yy <span class="op">=</span> <span class="fl">1</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -95,9 +104,25 @@ individual-level shape. One routine so the two shapes cannot drift apart.</p>
 
 
 <dt id="arg-kkt-tol">kkt_tol<a class="anchor" aria-label="anchor" href="#arg-kkt-tol"></a></dt>
-<dd><p>Stopping tolerance on the KKT residual of the constrained
-solve. The default matches the height application, which settled on 1e-8:
-tighter values run to the iteration cap without changing the weights.</p></dd>
+<dd><p>Stopping tolerance on the KKT residual of the projected
+gradient, which the constrained solve uses only where the exact solve
+fails.</p></dd>
+
+
+<dt id="arg-ridge">ridge<a class="anchor" aria-label="anchor" href="#arg-ridge"></a></dt>
+<dd><p>Logical. <code>TRUE</code> for ridge stacking with the empirical
+Bayes penalty. Not together with <code>constrain = TRUE</code>.</p></dd>
+
+
+<dt id="arg-n">n<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
+<dd><p>Sample size of the data behind <code>G</code> and <code>h</code>. Required
+when <code>ridge = TRUE</code>.</p></dd>
+
+
+<dt id="arg-yy">yy<a class="anchor" aria-label="anchor" href="#arg-yy"></a></dt>
+<dd><p>Second moment of the outcome on the scale of <code>G</code> and
+<code>h</code>; only used when <code>ridge = TRUE</code>. See
+<code><a href="dot-eb_penalty.html">.eb_penalty</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -120,6 +145,19 @@ tighter values run to the iteration cap without changing the weights.</p></dd>
 <dt>kkt</dt>
 <dd><p>KKT residual of the constrained solve, NA when unconstrained.</p></dd>
 
+<dt>ridge</dt>
+<dd><p>Whether the ridge solve was used.</p></dd>
+
+<dt>penalty</dt>
+<dd><p>The ridge penalty on the equilibrated scale: the empirical
+Bayes value under <code>ridge = TRUE</code>, 0 for the free solve, NA for the
+constrained solve.</p></dd>
+
+<dt>df</dt>
+<dd><p>Effective number of external models,
+\(\sum_k l_k / (l_k + \nu)\): the number of retained directions for the
+free solve, NA for the constrained solve.</p></dd>
+
 
 </dl></div>
     <div class="section level2">
@@ -127,7 +165,12 @@ tighter values run to the iteration cap without changing the weights.</p></dd>
     <p>The unconstrained solve equilibrates the Gram to unit diagonal and inverts
 only the eigen-directions above a relative tolerance, so a near-singular panel
 returns a finite minimum-norm answer rather than an arbitrary one. The
-constrained solve minimises the same quadratic under the constraint.</p>
+constrained solve minimises the same quadratic under the constraint, exactly
+(<code><a href="dot-constrained_quadratic.html">.constrained_quadratic</a></code>), and warns when its KKT residual
+shows that the weights are not the optimum. The
+ridge solve (<code>ridge = TRUE</code>) shrinks the weights of the same
+eigendecomposition by the empirical Bayes penalty of
+<code><a href="dot-eb_penalty.html">.eb_penalty</a></code>; it is unconstrained.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

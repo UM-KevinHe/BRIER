@@ -6,10 +6,10 @@
     }
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Roboto-0.5.0/font.css" rel="stylesheet"><link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/Roboto_Slab-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Screen a panel of external models against a target — screenExternals"><meta name="description" content="Runs the screening cascade: remove degenerate models, apply exactly one
-screen, rank the survivors, de-duplicate them in rank order and optionally
-keep the best K."><meta property="og:description" content="Runs the screening cascade: remove degenerate models, apply exactly one
-screen, rank the survivors, de-duplicate them in rank order and optionally
-keep the best K."></head><body>
+screen, rank the survivors, de-duplicate them in rank order, optionally fall
+back to the whole panel when too few are left, and optionally keep the best K."><meta property="og:description" content="Runs the screening cascade: remove degenerate models, apply exactly one
+screen, rank the survivors, de-duplicate them in rank order, optionally fall
+back to the whole panel when too few are left, and optionally keep the best K."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -17,7 +17,7 @@ keep the best K."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,8 +59,8 @@ keep the best K."></head><body>
 
     <div class="ref-description section level2">
     <p>Runs the screening cascade: remove degenerate models, apply exactly one
-screen, rank the survivors, de-duplicate them in rank order and optionally
-keep the best K.</p>
+screen, rank the survivors, de-duplicate them in rank order, optionally fall
+back to the whole panel when too few are left, and optionally keep the best K.</p>
     </div>
 
     <div class="section level2">
@@ -78,7 +78,9 @@ keep the best K.</p>
 <span>  bar <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  nfolds <span class="op">=</span> <span class="fl">3L</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  standardize <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  dedup.cor <span class="op">=</span> <span class="fl">0.9</span>,</span>
+<span>  min.pass <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  top.k <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  degenerate.tol <span class="op">=</span> <span class="fl">1e-08</span>,</span>
 <span>  labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -105,19 +107,19 @@ coefficient path the folds re-select on. Required by the CV screen.</p></dd>
 
 
 <dt id="arg-x-val-y-val">X.val, y.val<a class="anchor" aria-label="anchor" href="#arg-x-val-y-val"></a></dt>
-<dd><p>The validation split, on the RAW scale. Standardisation
-moments are taken from each fold's training folds and applied to the
-held-out fold, so a pre-standardised split would let the held-out samples
-set their own scale.</p></dd>
+<dd><p>The validation split, as collected (not standardised).
+The folds are cut inside the function, so the standardisation has to
+happen inside it too: see the section on the scale of the folds.</p></dd>
 
 
 <dt id="arg-covariates">covariates<a class="anchor" aria-label="anchor" href="#arg-covariates"></a></dt>
 <dd><p>An optional n x q matrix or data frame of covariates to
-residualise <code>y.val</code> against. For a gaussian outcome, <code>y.val</code> is
-residualised on these (when given) and then STANDARDISED, both refitted
-SEPARATELY within each piece of each fold so neither piece sees the other.
-The result does not depend on the scale <code>y.val</code> is supplied on. Binary
-and count outcomes are used as given.</p></dd>
+residualise <code>y.val</code> against, used when the folds are standardised (a
+<code>BRIERs</code> fit, or <code>standardize = TRUE</code>). For a gaussian outcome,
+<code>y.val</code> is then residualised on these (when given) and STANDARDISED,
+both refitted SEPARATELY within each piece of each fold so neither piece
+sees the other, and the result does not depend on the scale <code>y.val</code>
+is supplied on. Binary and count outcomes are used as given.</p></dd>
 
 
 <dt id="arg-corr">corr<a class="anchor" aria-label="anchor" href="#arg-corr"></a></dt>
@@ -152,9 +154,28 @@ Defaults to 1, meaning the external must match the target-only model.</p></dd>
 <dd><p>Seed for the fold assignment. <code>NULL</code> leaves the RNG alone.</p></dd>
 
 
+<dt id="arg-standardize">standardize<a class="anchor" aria-label="anchor" href="#arg-standardize"></a></dt>
+<dd><p>For a <code>BRIERi</code> fit only: whether the folds of the
+CV screen are standardised. <code>FALSE</code> (default) uses the validation
+data as given, which is right for a model trained on data as collected;
+<code>TRUE</code> is for a model trained on standardised <code>X</code> and <code>y</code>.
+A <code>BRIERs</code> fit is always screened on standardised folds, whatever this
+argument says.</p></dd>
+
+
 <dt id="arg-dedup-cor">dedup.cor<a class="anchor" aria-label="anchor" href="#arg-dedup-cor"></a></dt>
 <dd><p>Absolute cosine similarity at which a survivor counts as a
 duplicate of one already kept. <code>NULL</code> or <code>NA</code> disables the step.</p></dd>
+
+
+<dt id="arg-min-pass">min.pass<a class="anchor" aria-label="anchor" href="#arg-min-pass"></a></dt>
+<dd><p>The fallback, off by default (<code>NULL</code>). When fewer than
+<code>min.pass</code> models are left after the screen and de-duplication, the
+screen is set aside: every non-degenerate model of the panel is ranked on
+the screen's statistic and de-duplicated in rank order, and that set is
+returned. A screened set of two or three models is a poor basis for a
+stacked external, and the whole panel is the safer choice then. The
+ten-trait application used <code>min.pass = 5</code>.</p></dd>
 
 
 <dt id="arg-top-k">top.k<a class="anchor" aria-label="anchor" href="#arg-top-k"></a></dt>
@@ -191,7 +212,9 @@ screen runs.</p></dd>
 and label, its nonzero count, whether it was degenerate, the screen's own
 statistics, <code>keep</code> (passed the screen), <code>dedup</code> (survived
 de-duplication and the top-K cut) and <code>rank</code> (position among the
-final set, 1 is best, NA for a model that did not reach it).</p></dd>
+final set, 1 is best, NA for a model that did not reach it). Under the
+fallback <code>keep</code> still says which models passed the screen, while
+<code>dedup</code> and <code>rank</code> describe the final set.</p></dd>
 
 <dt>screen</dt>
 <dd><p>Which screen ran, <code>"cv"</code> or <code>"validation-free"</code>.</p></dd>
@@ -202,14 +225,26 @@ final set, 1 is best, NA for a model that did not reach it).</p></dd>
 <dt>kept</dt>
 <dd><p>Indices of the final set, IN RANK ORDER.</p></dd>
 
+<dt>fallback</dt>
+<dd><p><code>TRUE</code> when <code>min.pass</code> was not reached and the
+final set is the whole non-degenerate panel, de-duplicated.</p></dd>
+
+<dt>n.screened</dt>
+<dd><p>Size of the screened and de-duplicated set, the number
+compared with <code>min.pass</code>.</p></dd>
+
 <dt>rank.statistic</dt>
 <dd><p>The column <code>kept</code> was ordered on.</p></dd>
 
 <dt>n.degenerate,n.screened.out,n.deduplicated</dt>
-<dd><p>What each stage removed.</p></dd>
+<dd><p>What each stage removed.
+Under the fallback <code>n.deduplicated</code> is the number removed from the
+whole panel.</p></dd>
 
-<dt>bar,nfolds,floor</dt>
-<dd><p>The settings the screen actually used.</p></dd>
+<dt>bar,nfolds,standardized,floor,min.pass</dt>
+<dd><p>The settings the screen
+actually used; <code>standardized</code> says whether the folds of the CV
+screen were standardised.</p></dd>
 
 
 </dl></div>
@@ -230,8 +265,11 @@ into <code>nfolds</code> folds; in each fold the two remaining folds choose
 and everything is scored on the held-out fold. No refitting happens: the
 coefficient path comes from <code>fit</code>, and the folds only re-select on it.</p>
 <p>Both legs must pass, and each relative bar is CLIPPED BY THE NULL MODEL:</p>
-<p>$$\mathrm{loss}_{ext} \le \min(\mathrm{bar}^{-1}\,\mathrm{loss}_{target},\ \mathrm{loss}_{null})$$
-$$\mathrm{acc}_{ext} \ge \max(\mathrm{bar}\,\mathrm{acc}_{target},\ \mathrm{acc}_{floor})$$</p>
+<p>$$\mathrm{loss}_{ext} \le \min(\mathrm{loss}_{target},\ \mathrm{loss}_{null}) / \mathrm{bar}$$
+$$\mathrm{acc}_{ext} \ge \mathrm{bar} \times \max(\mathrm{acc}_{target},\ \mathrm{acc}_{floor})$$</p>
+<p>The tolerance <code>bar</code> is applied to the clipped reference, on the ratios
+averaged over folds. At the default <code>bar = 1</code> an external must do at
+least as well as both the target-only model and the null model on each leg.</p>
 <p>The clips are load bearing in both directions. Without the loss cap the bar
 goes slack exactly when the target is weak, so a target at MSPE 1.0 would
 admit scores predicting worse than the mean. Without the accuracy floor the
@@ -240,6 +278,16 @@ of a signal-free predictor is \(1/n\). Reported as the two ratios
 <code>ratio_loss</code> and <code>ratio_acc</code>, both oriented so that a value at or
 above 1 means the external beat its reference, and both averaged over folds
 PAIRED WITHIN FOLD so that fold difficulty cancels.</p>
+<p>THE SCALE OF THE FOLDS. For a <code>BRIERs</code> fit, whose model is on the
+standardised scale, the predictors of every fold are standardised, each piece
+by its OWN moments: the training folds together and the held-out fold
+separately. A set on which a model is evaluated is standardised within
+itself, never with the moments of the set it was tuned on. For a
+<code>BRIERi</code> fit the folds are used as given (<code>standardize = FALSE</code>,
+for a model trained on data as collected) or standardised in the same way
+(<code>standardize = TRUE</code>, for a model trained on standardised data). With
+folds as given, a gaussian outcome is not transformed either, and the null
+model is the training folds' mean.</p>
 <p>The accuracy floor uses the FOLD's n, not the split's. Each metric is
 measured on roughly <code>1/nfolds</code> of the samples, and averaging folds cuts
 the variance of the estimate but not its null bias, so the floor stays where

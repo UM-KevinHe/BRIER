@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -85,9 +85,9 @@
     
     
 <div class="section level2">
-<h2 id="brier-full">1. <code>BRIER.FULL</code><a class="anchor" aria-label="anchor" href="#brier-full"></a>
+<h2 id="brierfull">1. <code>BRIERfull()</code><a class="anchor" aria-label="anchor" href="#brierfull"></a>
 </h2>
-<p>The <code>BRIER.FULL</code> procedure aims to minimize the following
+<p>The <code><a href="../reference/BRIERfull.html">BRIERfull()</a></code> procedure aims to minimize the following
 objective function:</p>
 <p><span class="math display">\[
 Q_{\mathbf{\eta}}(\mathbf{\beta})
@@ -102,9 +102,9 @@ Q_{\mathbf{\eta}}(\mathbf{\beta})
 <p>The integration weight <span class="math inline">\(\eta_m \ge
 0\)</span> controls the extent of information transferred from the <span class="math inline">\(m\)</span>-th external cohort to the target data.
 Here, <span class="math inline">\(\ell(\cdot)\)</span> denotes the
-log-likelihood function. For generalized linear models and the Cox
-proportional hazards model, the corresponding log-likelihood functions
-are specified below.</p>
+log-likelihood function. <code>BRIER</code> implements generalized
+linear models with Gaussian, binomial and Poisson outcomes, and the
+corresponding log-likelihood function is specified below.</p>
 <div class="section level3">
 <h3 id="generalized-linear-models">Generalized Linear Models<a class="anchor" aria-label="anchor" href="#generalized-linear-models"></a>
 </h3>
@@ -188,59 +188,14 @@ in <code>BRIER</code>, including cumulant functions <span class="math inline">\(
 <td align="left"><span class="math inline">\(\mu\)</span></td>
 <td align="left"><span class="math inline">\(\log(\mu)\)</span></td>
 </tr>
-<tr class="even">
-<td align="left">Negative Binomial</td>
-<td align="left"><span class="math inline">\(-r\log(1-e^{\theta}),\;\theta&lt;0\)</span></td>
-<td align="left"><span class="math inline">\(\dfrac{r
-e^\theta}{1-e^\theta}\)</span></td>
-<td align="left"><span class="math inline">\(\mu+\dfrac{\mu^2}{r}\)</span></td>
-<td align="left"><span class="math inline">\(\log\!\left(\dfrac{\mu}{\mu+r}\right)\)</span></td>
-</tr>
 </tbody>
 </table>
 </div>
-<div class="section level3">
-<h3 id="cox-proportional-hazards-models">Cox Proportional Hazards Models<a class="anchor" aria-label="anchor" href="#cox-proportional-hazards-models"></a>
-</h3>
-<p>For the Cox proportional hazard model, the negative log-partial
-likelihood admits a KL-divergence interpretation through the sequence of
-conditional failure-time distributions. Let <span class="math inline">\(t_{(1)} &lt; \cdots &lt; t_{(K)}\)</span> denote
-the ordered distinct event times, and let <span class="math inline">\(\mathcal{R}_k\)</span> denote the risk set
-immediately prior to <span class="math inline">\(t_{(k)}\)</span>. If
-subject <span class="math inline">\(i_k\)</span> experiences the event
-at <span class="math inline">\(t_{(k)}\)</span>, the working Cox model
-induces the conditional probability</p>
-<p><span class="math display">\[
-f^{(\mathbf{\beta})}(i_k \mid \mathcal{R}_k)
-=
-\frac{\exp(\mathbf{x}_{i_k}^{\top}\mathbf{\beta})}
-{\sum_{j\in\mathcal{R}_k}\exp(\mathbf{x}_j^{\top}\mathbf{\beta})}.
-\]</span></p>
-<p>The log-partial likelihood of the working Cox model is</p>
-<p><span class="math display">\[
-\ell_p(\mathbf{\beta})
-=
-\sum_{k=1}^{K}
-\log
-f^{(\mathbf{\beta})}(i_k \mid \mathcal{R}_k)
-=
-\sum_{k=1}^{K}
-\left[
-\mathbf{x}_{i_k}^{\top}\mathbf{\beta}
--
-\log
-\left(
-\sum_{j\in\mathcal{R}_k}
-\exp(\mathbf{x}_j^{\top}\mathbf{\beta})
-\right)
-\right].
-\]</span></p>
-</div>
 </div>
 <div class="section level2">
-<h2 id="brier-i">2. <code>BRIER.I</code><a class="anchor" aria-label="anchor" href="#brier-i"></a>
+<h2 id="brieri">2. <code>BRIERi()</code><a class="anchor" aria-label="anchor" href="#brieri"></a>
 </h2>
-<p>The <code>BRIER.I</code> procedure minimizes the following
+<p>The <code><a href="../reference/BRIERi.html">BRIERi()</a></code> procedure minimizes the following
 objective:</p>
 <p><span class="math display">\[
 Q_{\mathbf{\eta}}(\mathbf{\beta})
@@ -256,22 +211,22 @@ Q_{\mathbf{\eta}}(\mathbf{\beta})
 Here, <span class="math inline">\(\ell\!\left(\mathbf{\beta}\mid
 \mathbf{X}, \mathbf{Y}\right)\)</span> is the log-likelihood evaluated
 on the target individual-level data, and <span class="math inline">\(\operatorname{D_{KL}}\!\left(\check{f}_m \,\|\,
-f\right)\)</span> is the Kullback-Leibler (KL) divergence <span class="citation">(<strong>kullback1951_kl?</strong>)</span>, measuring
-the discrepancy between the density <span class="math inline">\(\check{f}_m\)</span> induced by the external model
+f\right)\)</span> is the Kullback-Leibler (KL) divergence <span class="citation">(Kullback and Leibler 1951)</span>, measuring the
+discrepancy between the density <span class="math inline">\(\check{f}_m\)</span> induced by the external model
 <span class="math inline">\(\check{\mathbf{\beta}}_m\)</span> and the
 density <span class="math inline">\(f\)</span> induced by the target
 working model <span class="math inline">\(\mathbf{\beta}\)</span>. For
-generalized linear models and the Cox proportional hazards model, the
-corresponding KL divergences are specified below.</p>
+generalized linear models, the corresponding KL divergence is specified
+below.</p>
 <div class="section level3">
 <h3 id="generalized-linear-models-1">Generalized Linear Models<a class="anchor" aria-label="anchor" href="#generalized-linear-models-1"></a>
 </h3>
 <p>For outcomes following an exponential-family distribution,
-<code>BRIER.I</code> follows the prior lasso framework of <span class="citation">(<strong>jiang2016_priorlasso?</strong>)</span> to
-quantify the discrepancy between the target working model and external
-information. For an individual <span class="math inline">\(i\)</span> in
-the target cohort, let <span class="math inline">\(f\)</span> denote the
-density defined by the target model:</p>
+<code><a href="../reference/BRIERi.html">BRIERi()</a></code> follows the prior lasso framework of <span class="citation">Jiang et al. (2016)</span> to quantify the discrepancy
+between the target working model and external information. For an
+individual <span class="math inline">\(i\)</span> in the target cohort,
+let <span class="math inline">\(f\)</span> denote the density defined by
+the target model:</p>
 <p><span class="math display">\[
 f(y_i)
 \propto
@@ -304,52 +259,11 @@ D_{\mathrm{KL}}\!\left(\check{f}_m \,\|\, f\right)
 \right).
 \]</span></p>
 </div>
-<div class="section level3">
-<h3 id="cox-proportional-hazards-models-1">Cox Proportional Hazards Models<a class="anchor" aria-label="anchor" href="#cox-proportional-hazards-models-1"></a>
-</h3>
-<p>For time-to-event outcomes, <code>BRIER.I</code> adopts the
-<code>CoxKL</code> framework of <span class="citation">(Wang et al.
-2023)</span> to construct a KL divergence based on the Cox partial
-likelihood. We formulate the censored survival data as a dynamic ranking
-problem over <span class="math inline">\(S\)</span> unique failure times
-<span class="math inline">\(t_1 &lt; \dots &lt; t_S\)</span>. At each
-event time <span class="math inline">\(t_s\)</span>, let <span class="math inline">\(f(A_s \mid B_s)\)</span> denote the conditional
-density defined by the target model:</p>
-<p><span class="math display">\[
-f(A_s \mid B_s)
-=
-\frac{\exp\{\mathbf{X}_s^\top \mathbf{\beta}\}}
-{\sum_{i=1}^n Y_i(t_s)\exp\{\mathbf{X}_i^\top \mathbf{\beta}\}},
-\]</span></p>
-<p>and let <span class="math inline">\(\check{f}_m(A_s \mid
-B_s)\)</span> denote the corresponding density induced by the <span class="math inline">\(m\)</span>-th external risk score <span class="math inline">\(\mathbf{X}^\top
-\check{\mathbf{\beta}}_m\)</span>:</p>
-<p><span class="math display">\[
-\check{f}_m(A_s \mid B_s)
-=
-\frac{\exp\{\mathbf{X}_s^\top \check{\mathbf{\beta}}_m\}}
-{\sum_{i=1}^n Y_i(t_s)\exp\{\mathbf{X}_i^\top
-\check{\mathbf{\beta}}_m\}}.
-\]</span></p>
-<p>The discrepancy between the target model and the <span class="math inline">\(m\)</span>-th external model is measured by the
-accumulated KL divergence across all conditional experiments:</p>
-<p><span class="math display">\[
-D_{\mathrm{KL}}(\check{f}_m \parallel f)
-=
-\sum_{s=1}^S
-\mathbb{E}_{\check{f}_m}
-\left[
-\log
-\frac{\check{f}_m(A_s \mid B_s)}
-{f(A_s \mid B_s)}
-\right].
-\]</span></p>
-</div>
 </div>
 <div class="section level2">
-<h2 id="brier-s">3. <code>BRIER.S</code><a class="anchor" aria-label="anchor" href="#brier-s"></a>
+<h2 id="briers">3. <code>BRIERs()</code><a class="anchor" aria-label="anchor" href="#briers"></a>
 </h2>
-<p>The <code>BRIER.S</code> procedure minimizes the following objective
+<p>The <code><a href="../reference/BRIERs.html">BRIERs()</a></code> procedure minimizes the following objective
 function, constructed from summary-level data using the squared
 Mahalanobis distance:</p>
 <p><span class="math display">\[
@@ -409,15 +323,17 @@ models into a single composite external model, which is then integrated
 with the local target data through the corresponding <code>BRIER</code>
 objective.</p>
 <div class="section level3">
-<h3 id="brieri">
-<code>BRIERi</code><a class="anchor" aria-label="anchor" href="#brieri"></a>
+<h3 id="brieri-1">
+<code>BRIERi</code><a class="anchor" aria-label="anchor" href="#brieri-1"></a>
 </h3>
 <p>When individual-level local data <span class="math inline">\(\{\mathbf{X}, \mathbf{Y}\}\)</span> are available,
-each external model <span class="math inline">\(\check{\mathbf{\beta}}_{k}\)</span> induces a
+each external model, with intercept <span class="math inline">\(\check{\beta}_{0k}\)</span> and coefficients <span class="math inline">\(\check{\mathbf{\beta}}_{k}\)</span>, induces a
 model-implied linear predictor</p>
 <p><span class="math display">\[
 \mathbf{\nu}_{k}
 =
+\check{\beta}_{0k}\mathbf{1}
++
 \mathbf{X}\check{\mathbf{\beta}}_{k},
 \]</span></p>
 <p>and the corresponding mean response</p>
@@ -427,33 +343,42 @@ model-implied linear predictor</p>
 g^{-1}(\mathbf{\nu}_{k}),
 \]</span></p>
 <p>where <span class="math inline">\(g(\cdot)\)</span> is the link
-function of the generalized linear model.</p>
+function of the generalized linear model. Each external model’s own
+intercept is added to its own linear predictor.</p>
 <p>To combine the <span class="math inline">\(K\)</span> external
 models, <code>BRIERi</code> constructs an ensemble estimator by linearly
-aggregating their implied linear predictors. Specifically, we estimate
-ensemble weights <span class="math inline">\(\{\omega_k\}_{k=1}^K\)</span> by fitting</p>
+aggregating their mean responses. The weights are fitted on the means,
+not on the linear predictors. The stacked prediction is</p>
 <p><span class="math display">\[
-g(\mathbf{Y})
+\check{\mathbf{\mu}}
 =
-\sum_{k=1}^{K} \omega_k\, \mathbf{\nu}_{k}.
+\sum_{k=1}^{K} \omega_k\, \check{\mathbf{\mu}}_{k},
 \]</span></p>
+<p>and the ensemble weights <span class="math inline">\(\{\omega_k\}_{k=1}^K\)</span> are estimated from
+the local outcome <span class="math inline">\(\mathbf{Y}\)</span>: by
+least squares of <span class="math inline">\(\mathbf{Y}\)</span> on
+<span class="math inline">\(\check{\mathbf{\mu}}_{1}, \ldots,
+\check{\mathbf{\mu}}_{K}\)</span> for a Gaussian outcome, and by
+maximizing the binomial or Poisson log-likelihood of <span class="math inline">\(\mathbf{Y}\)</span> with mean <span class="math inline">\(\check{\mathbf{\mu}}\)</span> for a binary or
+count outcome (numerically, with <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optim()</a></code>).</p>
 <p>This yields a set of data-driven weights that reflect the relative
 contribution of each external model to the local prediction task.</p>
-<p>The resulting composite external model is defined as the weighted
-combination of the external coefficient vectors:</p>
-<p><span class="math display">\[
-\check{\mathbf{\beta}}
-=
-\sum_{k=1}^{K} \omega_k\, \check{\mathbf{\beta}}_{k}.
-\]</span></p>
-<p>This aggregated coefficient vector can then be directly incorporated
-into the <code>BRIER.I</code> objective, reducing the dimensionality of
-the hyperparameter space while retaining predictive information across
-all external sources.</p>
+<p>The resulting composite external model is the stacked prediction
+<span class="math inline">\(\check{\mathbf{\mu}}\)</span>. It is a
+prediction, not a coefficient vector: the external coefficient vectors
+are not combined. For a Gaussian outcome, where the link is the
+identity, <span class="math inline">\(\check{\mathbf{\mu}}\)</span>
+equals the prediction of the weighted coefficient vector <span class="math inline">\(\sum_{k} \omega_k\,
+\check{\mathbf{\beta}}_{k}\)</span> (with intercept <span class="math inline">\(\sum_{k} \omega_k\, \check{\beta}_{0k}\)</span>);
+for binary and count outcomes the two differ.</p>
+<p>The stacked prediction then enters the <code><a href="../reference/BRIERi.html">BRIERi()</a></code>
+objective as a single external model with one integration weight <span class="math inline">\(\eta\)</span>, reducing the dimensionality of the
+hyperparameter space while retaining predictive information across all
+external sources.</p>
 </div>
 <div class="section level3">
-<h3 id="briers">
-<code>BRIERs</code><a class="anchor" aria-label="anchor" href="#briers"></a>
+<h3 id="briers-1">
+<code>BRIERs</code><a class="anchor" aria-label="anchor" href="#briers-1"></a>
 </h3>
 <p>When only summary-level local data are available, the
 individual-level quantities <span class="math inline">\(\{\mathbf{X},
@@ -509,18 +434,232 @@ ensemble weights:</p>
 \sum_{k=1}^{K} \widehat{w}_k\,\check{\mathbf{\beta}}_{k}.
 \]</span></p>
 <p>This aggregated coefficient vector can be plugged directly into the
-<code>BRIER.S</code> objective, enabling information borrowing from
+<code><a href="../reference/BRIERs.html">BRIERs()</a></code> objective, enabling information borrowing from
 multiple external models without requiring individual-level local data
 or an independent validation set. <code>BRIERs</code> therefore provides
 a computationally efficient and privacy-preserving approach for
 multi-study integration under summary-level constraints.</p>
-<div id="refs" class="references csl-bib-body hanging-indent">
-<div id="ref-wang2023_coxkl" class="csl-entry">
-Wang, Di, Wen Ye, Ji Zhu, et al. 2023. <em>Incorporating External Risk
-Information with the <span>C</span>ox Model Under Population
-Heterogeneity: Applications to Trans-Ancestry Polygenic Hazard
-Scores</em>. arXiv preprint arXiv:2302.11123.
+<p>In the code the weights are not obtained by inverting <span class="math inline">\(\mathbf{B}^{\top}\mathbf{R}\mathbf{B}\)</span>
+directly. The matrix is first rescaled to unit diagonal and the system
+is solved on its eigendecomposition, leaving out directions whose
+eigenvalue is below a relative tolerance (see <a href="Appendix_Multiple.html">Appendix: Integration of Multiple External
+Models</a>). The same solve is used for a Gaussian outcome in
+<code>BRIERi</code>.</p>
 </div>
+<div class="section level3">
+<h3 id="other-aggregation-options">Other aggregation options<a class="anchor" aria-label="anchor" href="#other-aggregation-options"></a>
+</h3>
+<p>The two subsections above describe
+<code>multi.method = "stacking"</code>. The remaining options are
+summarized here. In what follows, <span class="math inline">\(\mathbf{G}\)</span> and <span class="math inline">\(\mathbf{h}\)</span> denote the two quantities of
+the stacking problem <span class="math inline">\(\min_{\mathbf{w}}
+\mathbf{w}^{\top}\mathbf{G}\mathbf{w} -
+2\,\mathbf{w}^{\top}\mathbf{h}\)</span>: <span class="math inline">\(\mathbf{G} =
+\mathbf{B}^{\top}\mathbf{R}\mathbf{B}\)</span> and <span class="math inline">\(\mathbf{h} = \mathbf{B}^{\top}\mathbf{r}\)</span>
+in <code>BRIERs</code>, and <span class="math inline">\(\mathbf{G} =
+\check{\mathbf{M}}^{\top}\check{\mathbf{M}}\)</span> and <span class="math inline">\(\mathbf{h} =
+\check{\mathbf{M}}^{\top}\mathbf{Y}\)</span> with <span class="math inline">\(\check{\mathbf{M}} = (\check{\mathbf{\mu}}_{1},
+\ldots, \check{\mathbf{\mu}}_{K})\)</span> for a Gaussian outcome in
+<code>BRIERi</code>.</p>
+<p><strong>De-duplication (<code>dedup.cor</code>).</strong> Before any
+aggregation, and whenever more than one external model is supplied,
+<code><a href="../reference/BRIERi.html">BRIERi()</a></code> and <code><a href="../reference/BRIERs.html">BRIERs()</a></code> remove redundant
+external models. The models are examined in the order supplied. A model
+is removed when the absolute cosine similarity between its coefficient
+vector and that of a model already kept reaches <code>dedup.cor</code>
+(default 0.9), when its coefficients are all zero, or when it is an
+exact linear combination of the models already kept. The first model of
+each near-identical set is therefore the one kept. In
+<code><a href="../reference/BRIERi.html">BRIERi()</a></code> the intercept row is left out of the comparison
+and stays with its column. <code>dedup.cor = NULL</code> turns the step
+off. The removal is reported in a message and in the element
+<code>external.dedup</code> of the fit.</p>
+<p><strong>Principal component combination
+(<code>multi.method = "PCA"</code>).</strong> This option uses the
+external coefficient vectors only, not the target data. Each coefficient
+vector is scaled to unit Euclidean norm, <span class="math inline">\(\tilde{\mathbf{b}}_k = \check{\mathbf{\beta}}_k /
+\|\check{\mathbf{\beta}}_k\|_2\)</span>, and <span class="math inline">\(\mathbf{C} =
+\tilde{\mathbf{B}}^{\top}\tilde{\mathbf{B}}\)</span> is the <span class="math inline">\(K \times K\)</span> matrix of their cosine
+similarities. Let <span class="math inline">\(\mathbf{v}\)</span> be the
+loading vector of the first principal component of <span class="math inline">\(\mathbf{C}\)</span>, as returned by
+<code><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp()</a></code>, which centres the columns of <span class="math inline">\(\mathbf{C}\)</span>. The composite external model
+is</p>
+<p><span class="math display">\[
+\check{\mathbf{\beta}}
+=
+\sum_{k=1}^{K} |v_k|\,\check{\mathbf{\beta}}_{k},
+\]</span></p>
+<p>that is, the absolute loadings applied to the original, unscaled
+coefficient vectors. In <code><a href="../reference/BRIERi.html">BRIERi()</a></code> the coefficient vectors
+include the intercept row, both in the scaling and in the
+combination.</p>
+<p><strong>Constrained stacking
+(<code>multi.method = "stacking.c"</code>).</strong> The weights
+minimize the same loss as <code>"stacking"</code>, under the constraint
+that they are non-negative and sum to one, so the composite is a convex
+combination of the external models. In <code><a href="../reference/BRIERs.html">BRIERs()</a></code>, and for a
+Gaussian outcome in <code><a href="../reference/BRIERi.html">BRIERi()</a></code>, the loss is the quadratic
+<span class="math inline">\(\mathbf{w}^{\top}\mathbf{G}\mathbf{w} -
+2\,\mathbf{w}^{\top}\mathbf{h}\)</span> and the constrained problem is
+solved exactly by quadratic programming, after rescaling <span class="math inline">\(\mathbf{G}\)</span> to unit diagonal. For binary
+and count outcomes in <code><a href="../reference/BRIERi.html">BRIERi()</a></code> the loss is the negative
+log-likelihood on the response scale and the problem is solved by
+projected gradient. The KKT residual of the solution is returned in
+<code>stack$kkt</code>, and a warning is given when it is above <span class="math inline">\(10^{-4}\)</span>.</p>
+<p><strong>Ridge stacking
+(<code>multi.method = "stacking.r"</code>).</strong> The stacking
+weights are shrunk by a ridge penalty (towards zero for a Gaussian
+outcome, towards equal weights for a binomial or Poisson outcome in
+<code><a href="../reference/BRIERi.html">BRIERi()</a></code>), which is intended for a large panel. Let <span class="math inline">\(\mathbf{D} =
+\mathrm{diag}(\mathbf{G})^{-1/2}\)</span>, let <span class="math inline">\(\mathbf{D}\mathbf{G}\mathbf{D} =
+\mathbf{V}\,\mathrm{diag}(l_1, \ldots, l_K)\,\mathbf{V}^{\top}\)</span>
+be the eigendecomposition of the rescaled matrix, and let <span class="math inline">\(\mathbf{a} =
+\mathbf{V}^{\top}\mathbf{D}\mathbf{h}\)</span>. For a penalty <span class="math inline">\(\nu \ge 0\)</span> the weights are</p>
+<p><span class="math display">\[
+\mathbf{w}(\nu)
+=
+\mathbf{D}\,\mathbf{V}\,\mathrm{diag}\!\left\{\frac{1}{l_k+\nu}\right\}\mathbf{a},
+\]</span></p>
+<p>which minimize <span class="math inline">\(\mathbf{w}^{\top}\mathbf{G}\mathbf{w} -
+2\,\mathbf{w}^{\top}\mathbf{h} +
+\nu\,\mathbf{w}^{\top}\mathrm{diag}(\mathbf{G})\,\mathbf{w}\)</span>. At
+<span class="math inline">\(\nu = 0\)</span> these are the weights of
+<code>"stacking"</code>. The penalty is not tuned. It is set by
+empirical Bayes, as the value that maximizes the marginal likelihood of
+the working model <span class="math inline">\(\mathbf{Y} =
+\tilde{\mathbf{S}}\mathbf{\theta} + \mathbf{e}\)</span> with <span class="math inline">\(\mathbf{\theta} \sim N(\mathbf{0},
+\tau^2\mathbf{I})\)</span> and <span class="math inline">\(\mathbf{e}
+\sim N(\mathbf{0}, \sigma^2\mathbf{I})\)</span>, where <span class="math inline">\(\tilde{\mathbf{S}}\)</span> holds the rescaled
+external scores of the <span class="math inline">\(n\)</span> training
+samples and <span class="math inline">\(\nu =
+\sigma^2/(n\tau^2)\)</span>. This is the value of <span class="math inline">\(\nu\)</span> that minimizes</p>
+<p><span class="math display">\[
+n\,\log Q(\nu)
++
+\sum_{k=1}^{K}\log\!\left(1+\frac{l_k}{\nu}\right),
+\qquad
+Q(\nu)
+=
+c-\sum_{k=1}^{K}\frac{a_k^2}{l_k+\nu},
+\]</span></p>
+<p>where <span class="math inline">\(c\)</span> is the second moment of
+the outcome on the scale of <span class="math inline">\(\mathbf{G}\)</span> and <span class="math inline">\(\mathbf{h}\)</span>. In <code><a href="../reference/BRIERs.html">BRIERs()</a></code>,
+<span class="math inline">\(n\)</span> is the training (GWAS) sample
+size <code>TN</code>, which is required, and <span class="math inline">\(c = 1\)</span>. In <code><a href="../reference/BRIERi.html">BRIERi()</a></code> with a
+Gaussian outcome, <span class="math inline">\(n\)</span> is the number
+of training samples and <span class="math inline">\(c =
+\mathbf{Y}^{\top}\mathbf{Y}\)</span>. For a binomial or Poisson outcome
+in <code><a href="../reference/BRIERi.html">BRIERi()</a></code> the stacking model is the one of
+<code>"stacking"</code>, <span class="math inline">\(\mu =
+\mathbf{Y}\mathbf{w}\)</span> on the response scale, and the ridge
+shrinks the weights towards equal weights <span class="math inline">\(1/K\)</span> rather than towards zero, because an
+all-zero weight vector is not a valid probability or rate: the weights
+minimize <span class="math inline">\(-\ell(\mathbf{w}) +
+\frac{\nu}{2}\sum_k G_{kk}(w_k - 1/K)^2\)</span> with <span class="math inline">\(G_{kk} = \sum_i y_{ik}^2\)</span>. A large penalty
+therefore gives the plain average of the external predictions. The
+penalty is again set by empirical Bayes, from the Laplace approximation
+of the marginal likelihood, <span class="math inline">\(-2\ell(\widehat{\mathbf{w}}_\nu) +
+\nu\|\widehat{\boldsymbol\theta}_\nu - \boldsymbol\theta_0\|^2 +
+\log\det(\mathbf{I} + \mathbf{H}_\theta/\nu)\)</span>, where <span class="math inline">\(\theta_k = w_k\sqrt{G_{kk}}\)</span>, <span class="math inline">\(\boldsymbol\theta_0\)</span> corresponds to equal
+weights and <span class="math inline">\(\mathbf{H}_\theta\)</span> is
+the observed information of <span class="math inline">\(\boldsymbol\theta\)</span>. The weights are
+unconstrained. The fit returns the penalty in <code>stack$penalty</code>
+and the effective number of external models, <span class="math inline">\(\sum_k l_k/(l_k+\nu)\)</span>, in
+<code>stack$df</code>.</p>
+<p><strong>A supplied covariance of the external scores
+(<code>stack.cov</code>, <code><a href="../reference/BRIERs.html">BRIERs()</a></code> only).</strong> By
+default <span class="math inline">\(\mathbf{G} =
+\mathbf{B}^{\top}\mathbf{R}\mathbf{B}\)</span> is formed with the LD
+matrix of the fit. The optional argument <code>stack.cov</code> supplies
+a <span class="math inline">\(K \times K\)</span> covariance matrix of
+the external scores, computed on standardized genotypes, which is used
+in place of <span class="math inline">\(\mathbf{B}^{\top}\mathbf{R}\mathbf{B}\)</span> by
+<code>"stacking"</code>, <code>"stacking.c"</code> and
+<code>"stacking.r"</code>. The vector <span class="math inline">\(\mathbf{h} = \mathbf{B}^{\top}\mathbf{r}\)</span>
+is unchanged. Models removed by de-duplication are removed from
+<code>stack.cov</code> too.</p>
+</div>
+</div>
+<div class="section level2">
+<h2 id="penalty-and-standardization">5. Penalty and standardization<a class="anchor" aria-label="anchor" href="#penalty-and-standardization"></a>
+</h2>
+<p>The objectives of Sections 1 to 3 are written without the sparsity
+penalty. In all three modules the objective is minimized together with a
+penalty on the coefficients, along a path of values of <span class="math inline">\(\lambda\)</span>. The arguments below are passed
+through <code>...</code> of <code><a href="../reference/BRIERfull.html">BRIERfull()</a></code>,
+<code><a href="../reference/BRIERi.html">BRIERi()</a></code> and <code><a href="../reference/BRIERs.html">BRIERs()</a></code>.</p>
+<p><strong>Penalty.</strong></p>
+<ul>
+<li>
+<code>penalty</code>: <code>"LASSO"</code> (the default),
+<code>"MCP"</code> or <code>"SCAD"</code>.</li>
+<li>
+<code>alpha</code>: the elastic net mixing parameter, in <span class="math inline">\((0, 1]\)</span>, default 1. For predictor <span class="math inline">\(j\)</span> with penalty factor <span class="math inline">\(w_j\)</span>, the sparse part of the penalty is
+applied with <span class="math inline">\(\lambda\,\alpha\,w_j\)</span>
+and the ridge part with <span class="math inline">\(\lambda\,(1-\alpha)\,w_j\)</span>.</li>
+<li>
+<code>gamma</code>: the concavity parameter of MCP and SCAD. The
+default is 3 for MCP and 3.7 for SCAD. It must be greater than 1 for MCP
+and greater than 2 for SCAD.</li>
+<li>
+<code>penalty.factor</code>: one non-negative multiplier <span class="math inline">\(w_j\)</span> per predictor, default 1. A predictor
+with multiplier 0 is not penalized.</li>
+</ul>
+<p><strong>Path of <span class="math inline">\(\lambda\)</span>.</strong> By default the path has
+<code>nlambda = 100</code> values, equally spaced on the log scale, from
+the largest value <span class="math inline">\(\lambda_{\max}\)</span>,
+which is computed from the data and divided by <code>alpha</code>, down
+to <code>lambda.min</code> times <span class="math inline">\(\lambda_{\max}\)</span>. The default of
+<code>lambda.min</code> is <span class="math inline">\(10^{-4}\)</span>
+in <code><a href="../reference/BRIERfull.html">BRIERfull()</a></code> and <code><a href="../reference/BRIERi.html">BRIERi()</a></code> when there are
+more samples than predictors and 0.05 otherwise, and 0.001 in
+<code><a href="../reference/BRIERs.html">BRIERs()</a></code>.</p>
+<p><strong>Standardization.</strong> <code><a href="../reference/BRIERfull.html">BRIERfull()</a></code> and
+<code><a href="../reference/BRIERi.html">BRIERi()</a></code> standardize the predictors internally, using the
+observation weights, and centre a Gaussian outcome. The coefficients are
+returned on the original scale of the predictors, with an intercept.
+<code><a href="../reference/BRIERs.html">BRIERs()</a></code> standardizes nothing and its model has no
+intercept: the coefficients are on the scale of standardized predictors.
+Validation and test data for a <code><a href="../reference/BRIERs.html">BRIERs()</a></code> model are used as
+given, so each set must be standardized by its own moments beforehand,
+and a Gaussian outcome by its own mean and standard deviation.</p>
+<p><strong>How <span class="math inline">\(\eta\)</span> enters the
+fit.</strong> <code><a href="../reference/BRIERi.html">BRIERi()</a></code> fits the penalized model to the
+blended response</p>
+<p><span class="math display">\[
+\widetilde{\mathbf{Y}}
+=
+\frac{\mathbf{Y} +
+\sum_{m=1}^{M}\eta_m\,\check{\mathbf{\mu}}_m}{1+\sum_{m=1}^{M}\eta_m},
+\]</span></p>
+<p>where <span class="math inline">\(\check{\mathbf{\mu}}_m\)</span> is
+the prediction of the <span class="math inline">\(m\)</span>-th external
+model on the response scale. <code><a href="../reference/BRIERs.html">BRIERs()</a></code> uses the
+corresponding blend of the marginal correlations,</p>
+<p><span class="math display">\[
+\widetilde{\mathbf{r}}_{\eta}
+=
+\frac{\mathbf{r} +
+\sum_{m=1}^{M}\eta_m\,\mathbf{R}\check{\mathbf{\beta}}_m}{1+\sum_{m=1}^{M}\eta_m}.
+\]</span></p>
+<p><code><a href="../reference/BRIERfull.html">BRIERfull()</a></code> fits one weighted model to the pooled data,
+with weight 1 for each target observation and weight <span class="math inline">\(\eta_m\)</span> for each observation of the <span class="math inline">\(m\)</span>-th external cohort; the weights are
+then rescaled to sum to one.</p>
+</div>
+<div class="section level2">
+<h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+</h2>
+<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="ref-jiang2016_priorlasso" class="csl-entry">
+Jiang, Yuan, Yunxiao He, and Heping Zhang. 2016. <span>“Variable
+Selection with Prior Information for Generalized Linear Models via the
+Prior <span>LASSO</span> Method.”</span> <em>Journal of the American
+Statistical Association</em> 111 (513): 355–76. <a href="https://doi.org/10.1080/01621459.2015.1008363" class="external-link">https://doi.org/10.1080/01621459.2015.1008363</a>.
+</div>
+<div id="ref-kullback1951_kl" class="csl-entry">
+Kullback, Solomon, and Richard A. Leibler. 1951. <span>“On Information
+and Sufficiency.”</span> <em>The Annals of Mathematical Statistics</em>
+22 (1): 79–86. <a href="https://doi.org/10.1214/aoms/1177729694" class="external-link">https://doi.org/10.1214/aoms/1177729694</a>.
 </div>
 </div>
 </div>

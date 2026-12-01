@@ -21,7 +21,7 @@ lambda is selected over a regularisation path."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -77,7 +77,7 @@ lambda is selected over a regularisation path.</p>
 <span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gaussian"</span>, <span class="st">"binomial"</span>, <span class="st">"poisson"</span><span class="op">)</span>,</span>
 <span>  eta.list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">20</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  beta.external <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">sumstats</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  multi.method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ind"</span>, <span class="st">"PCA"</span>, <span class="st">"stacking"</span>, <span class="st">"stacking.c"</span><span class="op">)</span>,</span>
+<span>  multi.method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ind"</span>, <span class="st">"PCA"</span>, <span class="st">"stacking"</span>, <span class="st">"stacking.c"</span>, <span class="st">"stacking.r"</span><span class="op">)</span>,</span>
 <span>  optim.args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  trace <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -85,7 +85,9 @@ lambda is selected over a regularisation path.</p>
 <span>  parallel <span class="op">=</span> <span class="op">(</span><span class="va">ncores</span> <span class="op">&gt;</span> <span class="fl">1L</span><span class="op">)</span>,</span>
 <span>  pca.var <span class="op">=</span> <span class="fl">0.8</span>,</span>
 <span>  dedup.cor <span class="op">=</span> <span class="fl">0.9</span>,</span>
-<span>  ssr <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  ssr <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  TN <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  stack.cov <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -96,7 +98,8 @@ lambda is selected over a regularisation path.</p>
 <dl><dt id="arg-sumstats">sumstats<a class="anchor" aria-label="anchor" href="#arg-sumstats"></a></dt>
 <dd><p>A data.frame of GWAS summary statistics with at minimum a
 <code>corr</code> column (marginal correlation between genotype and outcome).
-Optionally <code>CHR</code> and <code>BP</code> columns for variant naming, or a
+Optionally the four columns <code>CHR</code>, <code>BP</code>, <code>REF</code> and
+<code>ALT</code> for variant naming (all four are needed), or a
 <code>varnames</code> column for explicit names.</p></dd>
 
 
@@ -123,12 +126,16 @@ all external models with a warning.</p></dd>
 
 <dt id="arg-multi-method">multi.method<a class="anchor" aria-label="anchor" href="#arg-multi-method"></a></dt>
 <dd><p>A string specifying how to combine multiple external
-models: "ind", "PCA", "stacking", or "stacking.c". See <code><a href="BRIERi.html">BRIERi</a></code>.</p></dd>
+models: "ind", "PCA", "stacking", "stacking.c", or "stacking.r". See
+<code><a href="BRIERi.html">BRIERi</a></code>. <code>"stacking.r"</code> is ridge stacking: the stacking
+weights are shrunk towards zero, with the penalty set by empirical Bayes
+from the summary statistics (no validation data, no tuning). It needs
+<code>TN</code>.</p></dd>
 
 
 <dt id="arg-optim-args">optim.args<a class="anchor" aria-label="anchor" href="#arg-optim-args"></a></dt>
-<dd><p>A list of arguments passed to <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optim()</a></code> when using
-stacking.</p></dd>
+<dd><p>Not used: summary-level stacking is solved in closed
+form. Kept so that the signature parallels <code><a href="BRIERi.html">BRIERi</a></code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -169,6 +176,24 @@ violation by a KKT check; <code>FALSE</code> fits without screening. The solutio
 agree up to the convergence tolerance for the LASSO and the elastic net,
 while MCP and SCAD may reach a different stationary point.</p></dd>
 
+
+<dt id="arg-tn">TN<a class="anchor" aria-label="anchor" href="#arg-tn"></a></dt>
+<dd><p>Training (GWAS) sample size of <code>sumstats</code>. Required for
+<code>multi.method = "stacking.r"</code>, where the empirical Bayes penalty
+depends on it; not used otherwise.</p></dd>
+
+
+<dt id="arg-stack-cov">stack.cov<a class="anchor" aria-label="anchor" href="#arg-stack-cov"></a></dt>
+<dd><p>Optional M x M covariance matrix of the external scores
+(<code>cov(X %*% beta.external)</code> on standardized genotypes), used as the
+stacking Gram matrix by <code>"stacking"</code>, <code>"stacking.c"</code> and
+<code>"stacking.r"</code>. The default <code>NULL</code> forms it from the LD matrix,
+<code>t(beta.external) %*% XtX %*% beta.external</code>. Supply it when a
+better estimate than the block LD is available, for example from
+individual-level genotypes of the training sample. Rows and columns follow
+the columns of <code>beta.external</code> as supplied; models removed by
+de-duplication are removed from it too.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -194,7 +219,7 @@ while MCP and SCAD may reach a different stationary point.</p></dd>
 <dd><p>A list of <code>BRIER.eta</code> objects, one per eta combination.</p></dd>
 
 <dt>null.dev</dt>
-<dd><p>Placeholder set to 0 (null deviance not defined for
+<dd><p>Placeholder set to 1 (null deviance not defined for
 summary-stat models).</p></dd>
 
 <dt>varnames</dt>
@@ -205,10 +230,13 @@ summary-stat models).</p></dd>
 was removed.</p></dd>
 
 <dt>stack</dt>
-<dd><p>The stacking report under <code>"stacking"</code> and
-<code>"stacking.c"</code>: the weights, the condition numbers before and after
-equilibration, how many eigen-directions were truncated, and the KKT
-residual of the constrained solve. <code>NULL</code> for other methods.</p></dd>
+<dd><p>The stacking report under <code>"stacking"</code>,
+<code>"stacking.c"</code> and <code>"stacking.r"</code>: the weights, the condition
+numbers before and after equilibration, how many eigen-directions were
+truncated, the KKT residual of the constrained solve, and for ridge
+stacking the empirical Bayes penalty and the effective number of
+external models (<code>penalty</code>, <code>df</code>). <code>NULL</code> for other
+methods.</p></dd>
 
 <dt>external.pca</dt>
 <dd><p>Always <code>NULL</code>. Retained so that objects written

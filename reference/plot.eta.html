@@ -15,7 +15,7 @@ function of the integration weight \(\eta\). Operates in two modes:"></head><bod
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -168,7 +168,7 @@ otherwise <code>NULL</code>.</p></dd>
 <dt>summary.df</dt>
 <dd><p>A <code>data.frame</code> with one row per eta combination,
 containing eta values, the criterion name, the metric, and the
-empirical 95\<!-- % CI bounds (\code{NA} when no bootstrap or in -->
+empirical 95 percent CI bounds (<code>NA</code> when no bootstrap or in
 selection-criterion mode).</p></dd>
 
 <dt>bootstrap.mat</dt>
@@ -183,7 +183,7 @@ bootstrap), or <code>NULL</code> otherwise.</p></dd>
 <dl><dt>Selection-criterion mode</dt>
 <dd><p>When <code>X</code> is not supplied, the
 function plots the per-eta optimum of the selection criterion stored
-in <code>object$eta.lambda</code> (e.g. CV error, BIC, GIC). This requires
+in <code>object$eta.lambda</code> (e.g. CV error, BIC, HQIC). This requires
 that <code>object</code> has been processed by <code><a href="BRIERi.cv.html">BRIERi.cv</a></code>,
 <code><a href="BRIERi.selection.html">BRIERi.selection</a></code>, <code><a href="BRIERs.selection.html">BRIERs.selection</a></code>, or
 <code><a href="BRIERfull.selection.html">BRIERfull.selection</a></code>.</p></dd>

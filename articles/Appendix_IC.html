@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -84,179 +84,333 @@
 
     
     
-<p>We implement a comprehensive set of information criteria to tune the
-integration weight <span class="math inline">\(\eta\)</span> and the
-sparsity penalty parameter <span class="math inline">\(\lambda\)</span>in <code>BRIER.I</code> and
-<code>BRIER.S</code>. In this article, we introduce detailed formulation
-of the information criteria implemented in <code>BRIER</code></p>
+<p><code><a href="../reference/BRIERi.selection.html">BRIERi.selection()</a></code> and <code><a href="../reference/BRIERs.selection.html">BRIERs.selection()</a></code>
+choose the integration weight <span class="math inline">\(\eta\)</span>
+and the sparsity penalty <span class="math inline">\(\lambda\)</span> of
+a fitted BRIER model. With a validation set, the pair is chosen by a
+validation metric (see <a href="Appendix_Distr.html#sec-eval">Appendix:
+Distribution Family and Evaluation Metrics</a>). Without one, it is
+chosen by one of the criteria described in this article, named in the
+<code>criteria</code> argument. Each criterion is computed for every
+fitted pair <span class="math inline">\((\eta, \lambda)\)</span>, and
+the pair with the best value is selected: the smallest value, except for
+pseudo-validation, which is maximized. <code><a href="../reference/BRIERi.bopt.html">BRIERi.bopt()</a></code> and
+<code><a href="../reference/BRIERs.bopt.html">BRIERs.bopt()</a></code> use the same criteria.</p>
+<table class="table">
+<caption>Criteria that need no validation set.</caption>
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th align="left"><strong>Function</strong></th>
+<th align="left"><strong><code>criteria</code></strong></th>
+<th align="left"><strong>Default when <code>criteria</code> is
+omitted</strong></th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">
+<code><a href="../reference/BRIERi.selection.html">BRIERi.selection()</a></code>,
+<code><a href="../reference/BRIERi.bopt.html">BRIERi.bopt()</a></code>
+</td>
+<td align="left">
+<code>"AIC"</code>, <code>"HQIC"</code>,
+<code>"BIC"</code>, <code>"gcv"</code>
+</td>
+<td align="left"><code>"gcv"</code></td>
+</tr>
+<tr class="even">
+<td align="left">
+<code><a href="../reference/BRIERs.selection.html">BRIERs.selection()</a></code>,
+<code><a href="../reference/BRIERs.bopt.html">BRIERs.bopt()</a></code>
+</td>
+<td align="left">
+<code>"AIC"</code>, <code>"HQIC"</code>,
+<code>"BIC"</code>, <code>"pseu.val"</code>
+</td>
+<td align="left"><code>"AIC"</code></td>
+</tr>
+</tbody>
+</table>
+<p>When no validation set is available we recommend <code>"HQIC"</code>:
+across our simulations and real data it stayed closest to selection on a
+validation set. <code>"AIC"</code> keeps more predictors and
+<code>"BIC"</code> fewer.</p>
+<p>The earlier names <code>"Cp"</code> and <code>"GIC"</code> were
+removed: in <code><a href="../reference/BRIERs.selection.html">BRIERs.selection()</a></code> the old <code>"Cp"</code> is
+now <code>"AIC"</code> and the old <code>"GIC"</code> is now
+<code>"BIC"</code> (same formula, same selection), in
+<code><a href="../reference/BRIERi.selection.html">BRIERi.selection()</a></code> the old <code>"Cp"</code> is now
+<code>"AIC"</code> with <code>res.var = "known"</code>, and the argument
+<code>var.y</code> is now <code>y.var</code>.</p>
 <div class="section level2">
-<h2 id="brieri-selection">BRIERi.selection<a class="anchor" aria-label="anchor" href="#brieri-selection"></a>
+<h2 id="aic-hqic-and-bic">AIC, HQIC and BIC<a class="anchor" aria-label="anchor" href="#aic-hqic-and-bic"></a>
 </h2>
-<p>We implement several information-criterion–based model selection
-procedures in <code>BRIERi.selection</code>, including the Bayesian
-information criterion (BIC), Mallows’ <span class="math inline">\(C_p\)</span>, and generalized cross-validation
-(GCV), to select the tuning parameter <span class="math inline">\(\eta\)</span> and <span class="math inline">\(\lambda\)</span>.</p>
-<p><strong>Bayesian Information Criterion (BIC).</strong> The BIC is
-defined as <span class="math display">\[\begin{equation}
-\label{eq:BIC}
-\mathrm{BIC}(\eta,\lambda)
+<p>The three information criteria share one form,</p>
+<p><span class="math display">\[
+\mathrm{IC}(\eta,\lambda)
 =
-  \frac{1}{n}
-\left\{
-  \mathrm{Dev}\!\left(y,\widehat{\mathbf{\beta}}_{\eta,\lambda}\right)
-  +
-    \log(n)\,\mathrm{df}(\eta,\lambda)
-  \right\},
-\end{equation}\]</span> where <span class="math inline">\(\mathrm{Dev}(y,\widehat{\mathbf{\beta}}_{\eta,\lambda})\)</span>
-denotes the deviance evaluated at the fitted model with tuning
-parameters <span class="math inline">\((\eta,\lambda)\)</span>, and
-<span class="math inline">\(\mathrm{df}(\eta,\lambda)\)</span> is the
-corresponding effective degrees of freedom.</p>
-<p><strong>Mallows’ <span class="math inline">\(C_p\)</span>.</strong>
-For linear models with known error variance <span class="math inline">\(\sigma^2\)</span>, Mallows’ <span class="math inline">\(C_p\)</span> is defined as <span class="math display">\[\begin{equation}
-\label{eq:Cp}
-C_p(\widehat{\mathbf{\mu}})
-=
-  \frac{1}{n}
-\left\| \mathbf{y} - \widehat{\mathbf{\mu}} \right\|^2
+\mathrm{fit}(\eta,\lambda)
 +
-  \frac{2\sigma^2}{n}\, \mathrm{df},
-\end{equation}\]</span> where <span class="math inline">\(\widehat{\mathbf{\mu}}\)</span> denotes the vector
-of predicted means and <span class="math inline">\(\mathrm{df}\)</span>
-is the associated degrees of freedom.</p>
-<p><strong>Generalized Cross-Validation (GCV).</strong> Generalized
-cross-validation provides a computationally efficient approximation to
-leave-one-out cross-validation and is given by <span class="math display">\[\begin{equation}
-\label{eq:GCV}
-\mathrm{GCV}(\lambda)
+\kappa\,\frac{\mathrm{df}(\eta,\lambda)}{n},
+\]</span></p>
+<p>and differ only in the value of <span class="math inline">\(\kappa\)</span>:</p>
+<table class="table">
+<thead><tr class="header">
+<th align="left"><strong><code>criteria</code></strong></th>
+<th align="left"><strong>Criterion</strong></th>
+<th align="left"><span class="math inline">\(\kappa\)</span></th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left"><code>"AIC"</code></td>
+<td align="left">Akaike information criterion</td>
+<td align="left"><span class="math inline">\(2\)</span></td>
+</tr>
+<tr class="even">
+<td align="left"><code>"HQIC"</code></td>
+<td align="left">Hannan-Quinn information criterion</td>
+<td align="left"><span class="math inline">\(2\log(\log n)\)</span></td>
+</tr>
+<tr class="odd">
+<td align="left"><code>"BIC"</code></td>
+<td align="left">Bayesian information criterion</td>
+<td align="left"><span class="math inline">\(\log n\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>Here <span class="math inline">\(\mathrm{fit}(\eta,\lambda)\)</span>
+is the fit term, which depends on the function and on the outcome
+family, <span class="math inline">\(\mathrm{df}(\eta,\lambda)\)</span>
+is the degrees of freedom of the fitted model (see the last section),
+and <span class="math inline">\(n\)</span> is the sample size.</p>
+<div class="section level3">
+<h3 id="brieri-selection">
+<code>BRIERi.selection()</code><a class="anchor" aria-label="anchor" href="#brieri-selection"></a>
+</h3>
+<p>The sample size <span class="math inline">\(n\)</span> is the
+training sample size, or the argument <code>n</code> when it is
+supplied. Let <span class="math inline">\(\widehat{\mu}_i(\eta,\lambda)\)</span> be the
+fitted mean of training observation <span class="math inline">\(i\)</span>, and let</p>
+<p><span class="math display">\[
+\mathrm{mspe}(\eta,\lambda)
 =
-  \frac{\mathrm{Dev}(y,\widehat{\mathbf{\beta}}_{\lambda})}
-{n \left\{ 1 - \mathrm{df}(\lambda)/n \right\}^2}.
-\end{equation}\]</span></p>
+\frac{1}{n}\sum_{i=1}^{n}\left\{y_i-\widehat{\mu}_i(\eta,\lambda)\right\}^2
+\]</span></p>
+<p>be the residual sum of squares divided by <span class="math inline">\(n\)</span>.</p>
+<p>For a Gaussian outcome the fit term has two forms, chosen by the
+argument <code>res.var</code>.</p>
+<p>With <code>res.var = "known"</code> (the default), the residual
+variance is treated as known:</p>
+<p><span class="math display">\[
+\mathrm{IC}(\eta,\lambda)
+=
+\frac{\mathrm{mspe}(\eta,\lambda)}{\sigma_y^2\,(1-h^2)}
++
+\kappa\,\frac{\mathrm{df}(\eta,\lambda)}{n}.
+\]</span></p>
+<p>Here <span class="math inline">\(\sigma_y^2\)</span> is the variance
+of the outcome (argument <code>y.var</code>, by default the variance of
+the training outcome) and <span class="math inline">\(h^2\)</span> is
+the share of the outcome variance explained by the predictors (argument
+<code>h2</code>, default 0). The residual variance used is
+<code>y.var * (1 - h2)</code>.</p>
+<p>With <code>res.var = "estimated"</code>, no residual variance is
+supplied:</p>
+<p><span class="math display">\[
+\mathrm{IC}(\eta,\lambda)
+=
+\log\left\{\mathrm{mspe}(\eta,\lambda)\right\}
++
+\kappa\,\frac{\mathrm{df}(\eta,\lambda)}{n}.
+\]</span></p>
+<p>This form fails when there are more predictors than samples, because
+the residual sum of squares goes to zero along the <span class="math inline">\(\lambda\)</span> path. This is why
+<code>"known"</code> is the default.</p>
+<p>For binomial and Poisson outcomes the fit term is the mean deviance
+of the training data,</p>
+<p><span class="math display">\[
+\mathrm{IC}(\eta,\lambda)
+=
+\frac{1}{n}\,\mathrm{Dev}\!\left(y,\widehat{\mathbf{\beta}}_{\eta,\lambda}\right)
++
+\kappa\,\frac{\mathrm{df}(\eta,\lambda)}{n},
+\]</span></p>
+<p>and <code>res.var</code>, <code>y.var</code> and <code>h2</code> have
+no effect.</p>
+</div>
+<div class="section level3">
+<h3 id="briers-selection">
+<code>BRIERs.selection()</code><a class="anchor" aria-label="anchor" href="#briers-selection"></a>
+</h3>
+<p>A summary-level fit has no individual residuals, so the fit term is
+written with the summary statistics:</p>
+<p><span class="math display">\[
+\mathrm{fit}(\eta,\lambda)
+=
+\widehat{\mathbf{\beta}}_{\eta,\lambda}^{\top}\,\mathbf{R}\,\widehat{\mathbf{\beta}}_{\eta,\lambda}
+-
+2\,\widehat{\mathbf{\beta}}_{\eta,\lambda}^{\top}\,\mathbf{r},
+\]</span></p>
+<p>where <span class="math inline">\(\widehat{\mathbf{\beta}}_{\eta,\lambda}\)</span>
+is the fitted coefficient vector, <span class="math inline">\(\mathbf{R}\)</span> is the LD matrix of the fit
+(<code>XtX</code>) and <span class="math inline">\(\mathbf{r}\)</span>
+is the vector of marginal correlations of the target
+(<code>sumstats$corr</code>). For standardized predictors and a
+standardized outcome this is the mean squared residual up to an additive
+constant.</p>
+<p>The penalty is multiplied by <span class="math inline">\(1-h^2\)</span>:</p>
+<p><span class="math display">\[
+\mathrm{IC}(\eta,\lambda)
+=
+\left(
+\widehat{\mathbf{\beta}}_{\eta,\lambda}^{\top}\,\mathbf{R}\,\widehat{\mathbf{\beta}}_{\eta,\lambda}
+-
+2\,\widehat{\mathbf{\beta}}_{\eta,\lambda}^{\top}\,\mathbf{r}
+\right)
++
+\kappa\,(1-h^2)\,\frac{\mathrm{df}(\eta,\lambda)}{TN}.
+\]</span></p>
+<p><code>TN</code> is the training (GWAS) sample size. It is required
+for <code>"AIC"</code>, <code>"HQIC"</code> and <code>"BIC"</code>, and
+it takes the place of <span class="math inline">\(n\)</span>, in <span class="math inline">\(\kappa\)</span> as well. <code>h2</code> is the
+heritability of the outcome, with default 0.</p>
+</div>
 </div>
 <div class="section level2">
-<h2 id="briers-selection">
-<code>BRIERs.selection</code><a class="anchor" aria-label="anchor" href="#briers-selection"></a>
+<h2 id="generalized-cross-validation">Generalized cross-validation<a class="anchor" aria-label="anchor" href="#generalized-cross-validation"></a>
 </h2>
-<p>We implement several model selection procedures in
-<code>BRIERs.selection</code> for summary-level data, including
-pseudo-validation, Bregman-divergence–based Mallows’ <span class="math inline">\(C_p\)</span> (<span class="math inline">\(BRC_p\)</span>), and generalized information
-criteria (GIC), to select the tuning parameters <span class="math inline">\(\eta\)</span> and <span class="math inline">\(\lambda\)</span>.</p>
-<p><strong>Pseudo-validation.</strong> Originally proposed in
-<code>LASSOsum</code> , pseudo-validation selects the tuning parameter
-<span class="math inline">\(\lambda\)</span> by maximizing the objective
-<span class="math display">\[\begin{equation}
-\label{eq:pseudoval}
-f(\lambda)
+<p><code>criteria = "gcv"</code> is available in
+<code><a href="../reference/BRIERi.selection.html">BRIERi.selection()</a></code> and <code><a href="../reference/BRIERi.bopt.html">BRIERi.bopt()</a></code> only.
+Generalized cross-validation (GCV) provides a computationally efficient
+approximation to leave-one-out cross-validation. In <code>BRIER</code>
+it is computed as</p>
+<p><span class="math display">\[
+\mathrm{GCV}(\eta,\lambda)
 =
-  \frac{\mathbf{\beta}_{\lambda}^{\top}\,\widehat{\mathbf{r}}}
-{\sqrt{\mathbf{\beta}_{\lambda}^{\top}\,\widetilde{\mathbf{X}}_{0}^{\top}
-  \widetilde{\mathbf{X}}_{0}\,\mathbf{\beta}_{\lambda}}},
-\end{equation}\]</span> where <span class="math inline">\(\widetilde{\mathbf{X}}_{0}\)</span> is the
-standardized genotype matrix from an external reference panel and <span class="math inline">\(\widehat{\mathbf{r}}\)</span> is a
-shrinkage-adjusted estimate of the SNP–phenotype correlation vector.
-Specifically, each element of <span class="math inline">\(\widehat{\mathbf{r}}\)</span> is defined as <span class="math display">\[
-  \widehat{r}_j
-  =
-    r_j\left(1-\mathrm{fdr}_j\right),
-  \]</span> where <span class="math inline">\(\mathrm{fdr}_j\)</span>
-denotes the local false discovery rate for SNP <span class="math inline">\(j\)</span>. This objective approximates the
-Spearman correlation between the predicted genetic score <span class="math inline">\(\widetilde{\mathbf{X}}_{0}\mathbf{\beta}_{\lambda}\)</span>
-and the unobserved true phenotype.</p>
-<p><strong>Bregman-divergence based <span class="math inline">\(C_p\)</span>.</strong> For summary-level settings,
-we adopt a Bregman-divergence based extension of Mallows’ <span class="math inline">\(C_p\)</span>, referred to as BRC<span class="math inline">\(_p\)</span>. The criterion is defined as <span class="math display">\[\begin{equation}
-\label{eq:BRCp}
-\widehat{R}_{\mathrm{BRC}_p}
-\!\left(\widehat{\mathbf{\beta}}_{\eta,\lambda}\right)
-=
-  D_{\mathcal{E}_{\widetilde{\mathbf{\Sigma}}}}
-\!\left(
-  \widehat{\mathbf{\beta}}_{\eta,\lambda},
-  \widehat{\mathbf{\beta}}
-  \right)
-+
-  \frac{|\mathcal{S}_{\eta,\lambda}|}{n(1+\eta)}
-\,
-D_{\mathcal{E}_{\widetilde{\mathbf{\Sigma}}}}
-\!\left(
-  \widehat{\mathbf{\beta}}_{\eta,\lambda},
-  \widehat{\mathbf{\beta}}
-  \right),
-\end{equation}\]</span> where <span class="math inline">\(D_{\mathcal{E}_{\widetilde{\mathbf{\Sigma}}}}(\cdot,\cdot)\)</span>
-denotes the Bregman divergence induced by a quadratic loss with respect
-to the linkage disequilibrium (LD) matrix <span class="math inline">\(\widetilde{\mathbf{\Sigma}}\)</span>, <span class="math inline">\(\widehat{\mathbf{\beta}}\)</span> is a pilot or
-reference coefficient estimate, and <span class="math inline">\(|\mathcal{S}_{\eta,\lambda}|\)</span> is the size
-of the active set associated with tuning parameters <span class="math inline">\((\eta,\lambda)\)</span>. The factor <span class="math inline">\(1+\eta\)</span> accounts for the effective
-sample-size inflation induced by external model integration.</p>
-<p><strong>Generalized Information Criterion (GIC).</strong> We further
-implement the generalized information criterion for summary-level
-models, defined as <span class="math display">\[\begin{equation}
-\label{eq:GIC_s}
-\mathrm{GIC}(\eta,\lambda)
-=
-  \frac{1}{n}
-\left\{
-  G\!\left(\widehat{\mathbf{\beta}}_{\eta,\lambda}\right)
-  +
-    a_n\,\mathrm{df}(\eta,\lambda)
-  \right\},
-\end{equation}\]</span> where <span class="math inline">\(G(\cdot)\)</span> denotes a goodness-of-fit
-measure expressed in terms of summary statistics, <span class="math inline">\(\mathrm{df}(\eta,\lambda)\)</span> is the
-effective degrees of freedom defined in the previous section, and <span class="math inline">\(a_n\)</span> is a penalty term controlling model
-complexity. Throughout this work, we set <span class="math inline">\(a_n
-= \log(n)\)</span>, corresponding to the Bayesian information criterion
-(BIC). In <code>BRIERs</code>, the goodness-of-fit term <span class="math inline">\(G(\cdot)\)</span> is evaluated using the Bregman
-divergence associated with the quadratic loss induced by the linkage
-disequilibrium matrix.</p>
+\frac{\overline{\mathrm{Dev}}(\eta,\lambda)}
+{n\left\{1-\mathrm{df}(\eta,\lambda)/n\right\}^2},
+\]</span></p>
+<p>where <span class="math inline">\(\overline{\mathrm{Dev}}(\eta,\lambda)\)</span> is
+the mean deviance of the training data, which is <span class="math inline">\(\mathrm{mspe}(\eta,\lambda)\)</span> for a
+Gaussian outcome. The factor <span class="math inline">\(1/n\)</span> is
+a constant and does not change the selected pair.</p>
 </div>
 <div class="section level2">
-<h2 id="degree-of-freedom-">Degree of freedom.<a class="anchor" aria-label="anchor" href="#degree-of-freedom-"></a>
+<h2 id="pseudo-validation">Pseudo-validation<a class="anchor" aria-label="anchor" href="#pseudo-validation"></a>
 </h2>
-<p>Accurate estimation of the degrees of freedom (DoF) is essential for
-information-criterion–based model selection procedures. Both
-<code>BRIERi</code> and <code>BRIERs</code> can be formulated as
-penalized regression problems with respect to an external-model–weighted
-response, denoted by <span class="math inline">\(\widetilde{\mathbf{Y}}\)</span> Under this
-formulation, the effective degrees of freedom of the fitted model can be
-explicitly expressed as <span class="math display">\[\begin{equation}
-\label{eq:df_weighted}
-\mathrm{df}
+<p><code>criteria = "pseu.val"</code> is available in
+<code><a href="../reference/BRIERs.selection.html">BRIERs.selection()</a></code> and <code><a href="../reference/BRIERs.bopt.html">BRIERs.bopt()</a></code> only.
+Pseudo-validation was proposed with <code>lassosum</code> <span class="citation">(Mak et al. 2017)</span>. It selects the pair <span class="math inline">\((\eta,\lambda)\)</span> that maximizes</p>
+<p><span class="math display">\[
+f(\eta,\lambda)
 =
-  \frac{\mathrm{df}(\widetilde{\mathbf{Y}})}{1+\eta},
-\end{equation}\]</span> where <span class="math inline">\(\mathrm{df}(\widetilde{\mathbf{Y}})\)</span>
-denotes the degrees of freedom associated with the weighted response,
-and <span class="math inline">\(\eta\)</span> is integration weight. In
-<code>BRIER</code>, we implement two approaches to estimate the degrees
-of freedom for penalized models. The first approach adopts a simple and
-computationally efficient estimator that uses the number of active
-predictors, i.e., the number of nonzero regression coefficients in the
-fitted model, as an estimate of the degrees of freedom. This estimator
-has been shown to be consistent for LASSO-type problems under suitable
-regularity conditions . The second approach implements a more general
-degrees-of-freedom estimator based on the generalized information
-criterion (GIC) . Specifically, the degrees of freedom are defined as
-<span class="math display">\[\begin{equation}
-\label{eq:df_gic}
-\mathrm{df}_{\lambda}
-\;=\;
-\mathrm{tr}
-\left\{
-  \left[
-    \nabla^{2}_{\mathbf{\beta}}
-    Q_{\eta, \lambda}\!\left(\widehat{\mathbf{\beta}}_{\lambda}\right)
-    \right]^{-1}
-  \nabla^{2}_{\mathbf{\beta}}
-  \ell\!\left(\widehat{\mathbf{\beta}}_{\lambda}\right)
-  \right\},
-\end{equation}\]</span> where <span class="math display">\[
-  Q_{\eta, \lambda}(\mathbf{\beta})
-  =
-    Q_{\eta}(\mathbf{\beta})
-  +
-    p_{\lambda}(\mathbf{\beta})
-  \]</span> denotes the penalized objective function with penalty
-function <span class="math inline">\(p_{\lambda}(\mathbf{\beta})\)</span> and <span class="math inline">\(\widehat{\mathbf{\beta}}_{\lambda}\)</span> is the
-estimated coefficient vector at tuning parameter <span class="math inline">\(\lambda\)</span>.</p>
+\frac{\widehat{\mathbf{\beta}}_{\eta,\lambda}^{\top}\,\mathbf{r}}
+{\sqrt{\widehat{\mathbf{\beta}}_{\eta,\lambda}^{\top}\,\mathbf{R}\,\widehat{\mathbf{\beta}}_{\eta,\lambda}}},
+\]</span></p>
+<p>where <span class="math inline">\(\mathbf{r}\)</span> is the vector
+of marginal correlations and <span class="math inline">\(\mathbf{R}\)</span> is an LD matrix. The
+correlations are used as supplied in <code>sumstats$corr</code>, and
+<span class="math inline">\(\mathbf{R}\)</span> is the <code>XtX</code>
+passed to the selection call. Both arguments, <code>sumstats</code> and
+<code>XtX</code>, are required, and <code>TN</code> and <code>h2</code>
+are ignored. In <code><a href="../reference/BRIERs.bopt.html">BRIERs.bopt()</a></code> the two inputs are
+<code>sumstats.val</code> and <code>XtX.val</code>, which default to the
+<code>sumstats</code> and <code>XtX</code> of the fit.</p>
+<p>When <span class="math inline">\(\mathbf{r}\)</span> and <span class="math inline">\(\mathbf{R}\)</span> are computed from the same
+standardized data, <span class="math inline">\(f(\eta,\lambda)\)</span>
+is the correlation between the predicted score and the outcome. A pair
+for which <span class="math inline">\(f\)</span> is not finite, for
+example when all coefficients are zero, is not selected.</p>
+</div>
+<div class="section level2">
+<h2 id="degrees-of-freedom">Degrees of freedom<a class="anchor" aria-label="anchor" href="#degrees-of-freedom"></a>
+</h2>
+<p>The information criteria and GCV use the degrees of freedom of the
+fitted model. Both <code><a href="../reference/BRIERi.html">BRIERi()</a></code> and <code><a href="../reference/BRIERs.html">BRIERs()</a></code> are
+penalized regressions on a response blended with the external
+information, <span class="math inline">\(\widetilde{\mathbf{Y}}\)</span>, in which the
+observed outcome has weight <span class="math inline">\(1/(1+\sum_{m}\eta_m)\)</span>. The degrees of
+freedom with respect to the observed outcome are therefore</p>
+<p><span class="math display">\[
+\mathrm{df}(\eta,\lambda)
+=
+\frac{\mathrm{df}(\widetilde{\mathbf{Y}})}{1+\sum_{m=1}^{M}\eta_m},
+\]</span></p>
+<p>where <span class="math inline">\(\mathrm{df}(\widetilde{\mathbf{Y}})\)</span> is
+the degrees of freedom with respect to the blended response and the sum
+runs over the integration weights of the fit.</p>
+<p><span class="math inline">\(\mathrm{df}(\widetilde{\mathbf{Y}})\)</span> is
+set by the argument <code>df.method</code>, which is passed to
+<code><a href="../reference/BRIERi.html">BRIERi()</a></code> or <code><a href="../reference/BRIERs.html">BRIERs()</a></code> when the model is fitted.
+It has three values:</p>
+<ul>
+<li>
+<code>"active"</code> (the default): the number of nonzero
+coefficients. In <code><a href="../reference/BRIERi.html">BRIERi()</a></code> the intercept is included in the
+count. For the LASSO this is an unbiased estimate of the degrees of
+freedom <span class="citation">(Zou et al. 2007)</span>. It is also the
+count used by Zhang, Li and Tsai <span class="citation">(Zhang et al.
+2010)</span> and by <code>ncvreg</code> <span class="citation">(Breheny
+and Huang 2011)</span>.</li>
+<li>
+<code>"divergence"</code>: the local (Stein) degrees of freedom with
+the active set <span class="math inline">\(A\)</span> held fixed, <span class="math inline">\(\mathrm{tr}\{(\mathbf{H}_A +
+\mathrm{diag}\,p''(|\widehat{\beta}_A|))^{-1}\,\mathbf{H}_A\}\)</span>,
+where <span class="math inline">\(\mathbf{H}_A\)</span> is the Hessian
+of the loss on the active set and <span class="math inline">\(p''\)</span> is the second derivative of
+the penalty. For the LASSO <span class="math inline">\(p''\)</span> is zero and the result is the
+active count. For MCP and SCAD <span class="math inline">\(p''\)</span> is negative where the penalty
+is concave, and the result is larger than the active count. With
+<code>alpha</code> below 1, the ridge part <span class="math inline">\(\lambda(1-\alpha)\)</span> is added to <span class="math inline">\(p''\)</span>.</li>
+<li>
+<code>"lqa"</code>: the local quadratic approximation of Fan and Li,
+which is the <span class="math inline">\(\mathrm{df}_L\)</span> of
+Zhang, Li and Tsai <span class="citation">(Zhang et al. 2010)</span>:
+<span class="math inline">\(\mathrm{tr}\{(\mathbf{H}_A +
+\mathrm{diag}\,p'(|\widehat{\beta}_A|)/|\widehat{\beta}_A|)^{-1}\,\mathbf{H}_A\}\)</span>,
+where <span class="math inline">\(p'\)</span> is the first
+derivative of the penalty. It approaches the active count in large
+samples and is below it in finite samples.</li>
+</ul>
+<p>In <code><a href="../reference/BRIERs.html">BRIERs()</a></code> there is no intercept and <span class="math inline">\(\mathbf{H}_A\)</span> is the LD matrix restricted
+to the active set. The two trace forms are computed on the standardized
+scale on which the model is fitted. Where the matrix to be inverted is
+not positive definite, which can happen with MCP and SCAD, the active
+count is used for that value of <span class="math inline">\(\lambda\)</span>, and the element
+<code>df.fallback</code> of each fit in <code>res</code> counts how many
+values of <span class="math inline">\(\lambda\)</span> fell back.</p>
+</div>
+<div class="section level2">
+<h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+</h2>
+<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="ref-Breheny2011_ncvreg" class="csl-entry">
+Breheny, Patrick, and Jian Huang. 2011. <span>“Coordinate Descent
+Algorithms for Nonconvex Penalized Regression, with Applications to
+Biological Feature Selection.”</span> <em>Annals of Applied
+Statistics</em> 5 (1): 232–53. <a href="https://doi.org/10.1214/10-AOAS388" class="external-link">https://doi.org/10.1214/10-AOAS388</a>.
+</div>
+<div id="ref-mak2017lassosum" class="csl-entry">
+Mak, Timothy Shin Heng, Robert Milan Porsch, Shing Wan Choi, Xueya Zhou,
+and Pak Chung Sham. 2017. <span>“Polygenic Scores via Penalized
+Regression on Summary Statistics.”</span> <em>Genetic Epidemiology</em>
+41 (6): 469–80. <a href="https://doi.org/10.1002/gepi.22050" class="external-link">https://doi.org/10.1002/gepi.22050</a>.
+</div>
+<div id="ref-zhang2010_gic" class="csl-entry">
+Zhang, Yiyun, Runze Li, and Chih-Ling Tsai. 2010. <span>“Regularization
+Parameter Selections via Generalized Information Criterion.”</span>
+<em>Journal of the American Statistical Association</em> 105 (489):
+312–23. <a href="https://doi.org/10.1198/jasa.2009.tm08013" class="external-link">https://doi.org/10.1198/jasa.2009.tm08013</a>.
+</div>
+<div id="ref-zou2007_df.lasso" class="csl-entry">
+Zou, Hui, Trevor Hastie, and Robert Tibshirani. 2007. <span>“On the
+<span>‘Degrees of Freedom’</span> of the Lasso.”</span> <em>The Annals
+of Statistics</em> 35 (5): 2173–92. <a href="https://doi.org/10.1214/009053607000000127" class="external-link">https://doi.org/10.1214/009053607000000127</a>.
+</div>
+</div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

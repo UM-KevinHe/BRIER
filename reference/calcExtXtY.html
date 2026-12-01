@@ -12,16 +12,20 @@ combined prediction. Aggregation is controlled by multi.method:
 first principal component of the normalised external coefficients,
 &quot;stacking&quot; learns optimal stacking weights by minimising the
 summary-statistic least-squares criterion using XtX and XtY,
-and &quot;stacking.c&quot; minimises that same quadratic under the constraint
-that the weights are non-negative and sum to one."><meta property="og:description" content="Compute external-model XtY predictions in the summary-statistics setting and,
+&quot;stacking.c&quot; minimises that same quadratic under the constraint
+that the weights are non-negative and sum to one, and &quot;stacking.r&quot;
+is ridge stacking: the weights of that quadratic shrunk towards zero, with
+the penalty set by empirical Bayes (see BRIERs)."><meta property="og:description" content="Compute external-model XtY predictions in the summary-statistics setting and,
 when more than one external model is supplied, aggregate them into a single
 combined prediction. Aggregation is controlled by multi.method:
 &quot;ind&quot; keeps each model independent, &quot;PCA&quot; aggregates via the
 first principal component of the normalised external coefficients,
 &quot;stacking&quot; learns optimal stacking weights by minimising the
 summary-statistic least-squares criterion using XtX and XtY,
-and &quot;stacking.c&quot; minimises that same quadratic under the constraint
-that the weights are non-negative and sum to one."></head><body>
+&quot;stacking.c&quot; minimises that same quadratic under the constraint
+that the weights are non-negative and sum to one, and &quot;stacking.r&quot;
+is ridge stacking: the weights of that quadratic shrunk towards zero, with
+the penalty set by empirical Bayes (see BRIERs)."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -29,7 +33,7 @@ that the weights are non-negative and sum to one."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -77,13 +81,23 @@ combined prediction. Aggregation is controlled by <code>multi.method</code>:
 first principal component of the normalised external coefficients,
 <code>"stacking"</code> learns optimal stacking weights by minimising the
 summary-statistic least-squares criterion using <code>XtX</code> and <code>XtY</code>,
-and <code>"stacking.c"</code> minimises that same quadratic under the constraint
-that the weights are non-negative and sum to one.</p>
+<code>"stacking.c"</code> minimises that same quadratic under the constraint
+that the weights are non-negative and sum to one, and <code>"stacking.r"</code>
+is ridge stacking: the weights of that quadratic shrunk towards zero, with
+the penalty set by empirical Bayes (see <code><a href="BRIERs.html">BRIERs</a></code>).</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">calcExtXtY</span><span class="op">(</span><span class="va">XtX</span>, <span class="va">XtY</span>, <span class="va">beta.external</span>, <span class="va">multi.method</span>, pca.var <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">calcExtXtY</span><span class="op">(</span></span>
+<span>  <span class="va">XtX</span>,</span>
+<span>  <span class="va">XtY</span>,</span>
+<span>  <span class="va">beta.external</span>,</span>
+<span>  <span class="va">multi.method</span>,</span>
+<span>  pca.var <span class="op">=</span> <span class="fl">0.8</span>,</span>
+<span>  TN <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  stack.cov <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -104,31 +118,44 @@ that the weights are non-negative and sum to one.</p>
 
 
 <dt id="arg-multi-method">multi.method<a class="anchor" aria-label="anchor" href="#arg-multi-method"></a></dt>
-<dd><p>A string: "ind", "PCA", "stacking", or "stacking.c".</p></dd>
+<dd><p>A string: "ind", "PCA", "stacking", "stacking.c", or
+"stacking.r".</p></dd>
 
 
 <dt id="arg-pca-var">pca.var<a class="anchor" aria-label="anchor" href="#arg-pca-var"></a></dt>
 <dd><p>Retained for backward compatibility; unused since the
 PCstacking option was removed.</p></dd>
 
+
+<dt id="arg-tn">TN<a class="anchor" aria-label="anchor" href="#arg-tn"></a></dt>
+<dd><p>Training (GWAS) sample size, required for <code>"stacking.r"</code>.</p></dd>
+
+
+<dt id="arg-stack-cov">stack.cov<a class="anchor" aria-label="anchor" href="#arg-stack-cov"></a></dt>
+<dd><p>Optional M x M covariance matrix of the external scores,
+used as the stacking Gram matrix in place of
+<code>t(beta.external) %*% XtX %*% beta.external</code>. See
+<code><a href="BRIERs.html">BRIERs</a></code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list with three elements:</p><dl><dt>beta.external</dt>
-<dd><p>The external coefficient matrix. For <code>"PCA"</code>,
-<code>"stacking"</code> and <code>"stacking.c"</code> this is a p x 1 aggregated
-coefficient vector; for <code>"ind"</code> it is the original input.</p></dd>
+    <p>A list with four elements (<code>external.pca</code> is always <code>NULL</code>):</p><dl><dt>beta.external</dt>
+<dd><p>The external coefficient matrix. For <code>"PCA"</code> and
+the three stacking methods this is a p x 1 aggregated coefficient
+vector; for <code>"ind"</code> it is the original input.</p></dd>
 
 <dt>XtY.external</dt>
 <dd><p>A p x M' matrix of external XtY predictions, where
-M' = 1 for <code>"PCA"</code>, <code>"stacking"</code> and <code>"stacking.c"</code>, and
-M' = M for <code>"ind"</code>.</p></dd>
+M' = 1 for <code>"PCA"</code> and the three stacking methods, and M' = M for
+<code>"ind"</code>.</p></dd>
 
 <dt>stack</dt>
-<dd><p>For <code>"stacking"</code> and <code>"stacking.c"</code>, the record
-returned by <code><a href="stack_weights.html">stack_weights()</a></code>: the weights, whether the constraint
-was imposed, the conditioning of the stacking Gram matrix before and after
-equilibration, how many directions were truncated, and the KKT residual.
+<dd><p>For the three stacking methods, the record returned by
+<code><a href="stack_weights.html">stack_weights()</a></code>: the weights, whether the constraint was imposed,
+the conditioning of the stacking Gram matrix before and after
+equilibration, how many directions were truncated, the KKT residual, and
+the ridge penalty and effective number of external models.
 <code>NULL</code> otherwise.</p></dd>
 
 

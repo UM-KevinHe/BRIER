@@ -15,7 +15,7 @@ optimal eta and lambda if selection has been performed."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -85,13 +85,16 @@ optimal eta and lambda if selection has been performed.</p>
 
 
 <dt id="arg-x">X<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>A numeric matrix of predictors.</p></dd>
+<dd><p>A numeric matrix of predictors, used as given. For a
+<code><a href="BRIERs.html">BRIERs</a></code> model, which is on the standardized scale and has no
+intercept, standardize the predictors of the set by that set's own means
+and standard deviations first.</p></dd>
 
 
 <dt id="arg-eta">eta<a class="anchor" aria-label="anchor" href="#arg-eta"></a></dt>
 <dd><p>Optional matrix of eta combinations to look up in
 <code>object$eta.grid</code> (each row matched to the nearest fitted eta within a
-relative tolerance of 1\<!-- %; see \code{\link{subsetEta}}). If \code{NULL} -->
+relative tolerance of 1 percent; see <code><a href="subsetEta.html">subsetEta</a></code>). If <code>NULL</code>
 (default), <code>which.eta</code> is used to select etas directly.</p></dd>
 
 
@@ -119,7 +122,8 @@ See <code><a href="predict.BRIER.eta.html">predict.BRIER.eta</a></code>.</p></dd
 
 
 <dt id="arg-drop">drop<a class="anchor" aria-label="anchor" href="#arg-drop"></a></dt>
-<dd><p>Logical. If TRUE, drop singleton dimensions from the output.</p></dd>
+<dd><p>Currently has no effect: singleton dimensions of the output are
+always dropped.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -129,12 +129,15 @@ available in the target cohort and one or more external models are
 available as SNP-level coefficients.</p>
 <p>The argument <code>target.info</code> takes a <code>data.frame</code>
 describing the SNPs in the target genotype matrix, where each row
-corresponds to one column of the target predictor matrix. Users must
-specify the column mapping through target.info.cols. The argument
+corresponds to one column of the target predictor matrix. The column
+mapping is given through <code>target.info.cols</code>; by default the
+columns are expected to be named <code>CHR</code>, <code>BP</code>,
+<code>REF</code>, and <code>ALT</code>. The argument
 <code>external.ss</code> takes an optional <code>data.frame</code>
 containing external model coefficients. When <code>external.ss</code> is
-provided, users must specify the SNP-annotation column mapping through
-<code>external.ss.cols</code> and the coefficient columns through
+provided, its SNP-annotation column mapping is given through
+<code>external.ss.cols</code> (same default names), and users must
+specify the coefficient columns through
 <code>external.coef.cols</code>.</p>
 <p><code><a href="../reference/preprocessI.html">preprocessI()</a></code> first performs quality control and
 harmonization separately for the target SNP information and external
@@ -145,7 +148,7 @@ model coefficients. Specifically, it:</p>
 to chromosome, base-pair position, reference allele, and alternative
 allele;</li>
 <li>normalizes chromosome labels to a common format, including
-<code>1</code>–<code>22</code>, <code>X</code>, <code>Y</code>,
+<code>1</code> to <code>22</code>, <code>X</code>, <code>Y</code>,
 <code>MT</code>, and <code>XY</code>;</li>
 <li>removes SNPs with invalid or unrecognized chromosome labels;</li>
 <li>removes multi-allelic sites, defined as duplicated
@@ -175,6 +178,10 @@ are removed.</li>
 <li>SNPs present in the target cohort but absent from an external model
 are retained and assigned an external coefficient of zero.</li>
 </ul>
+<p>External models whose aligned coefficient columns are entirely zero
+are removed from the output. If all external models are removed after
+alignment, <code>external.ss</code> is returned as <code>NULL</code>
+with a warning.</p>
 <p><code>preprocessI</code> returns a list containing the main processed
 inputs required for downstream <code><a href="../reference/BRIERi.html">BRIERi()</a></code> analysis:</p>
 <ul>
@@ -213,9 +220,9 @@ coefficients given for the trait-increasing allele (so about half of its
 SNPs are coded in the opposite allele orientation), and PGS004998 on a
 larger set of 158,558 SNPs.</p>
 <p>The <a href="Example_panAFR.html">cross-ancestry real data
-example</a> carries this analysis through to a full <code>BRIERs</code>
-fit on 149,090 SNPs, with GIC tuning and evaluation on an independent
-test cohort.</p>
+example</a> shows a full <code>BRIERs</code> analysis of the same target
+GWAS on 149,090 SNPs, with another PGS Catalog height score (PGS004999),
+BIC tuning and evaluation on an independent test cohort.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://um-kevinhe.github.io/BRIER/">BRIER</a></span><span class="op">)</span></span>
 <span></span>
@@ -288,7 +295,11 @@ model-ready inputs for <code><a href="../reference/BRIERi.html">BRIERi()</a></co
 <p>The example data contain SNP annotation only, no genotypes. The
 following code shows how the output of <code><a href="../reference/preprocessI.html">preprocessI()</a></code> is
 used with a target genotype matrix <code>X</code> and outcome
-<code>y</code> to construct the inputs for <code><a href="../reference/BRIERi.html">BRIERi()</a></code>.</p>
+<code>y</code> to construct the inputs for <code><a href="../reference/BRIERi.html">BRIERi()</a></code>. By
+default, <code><a href="../reference/BRIERi.html">BRIERi()</a></code> and <code><a href="../reference/BRIERs.html">BRIERs()</a></code> first remove
+near-identical external models (argument <code>dedup.cor</code>, 0.9 by
+default) and report it with a message; see <a href="Appendix_Multiple.html">Appendix: Integration of Multiple External
+Models</a>.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="va">X</span><span class="op">[</span>, <span class="va">processed</span><span class="op">$</span><span class="va">target.info.keep</span><span class="op">]</span></span>
 <span><span class="co"># BRIERi requires an intercept slot as the first row of beta.external; BRIERs does not.</span></span>
@@ -388,7 +399,7 @@ it:</p>
 to chromosome, base-pair position, reference allele, and alternative
 allele;</li>
 <li>normalizes chromosome labels to a common format, including
-<code>1</code>–<code>22</code>, <code>X</code>, <code>Y</code>,
+<code>1</code> to <code>22</code>, <code>X</code>, <code>Y</code>,
 <code>XY</code>, and <code>MT</code>;</li>
 <li>removes SNPs with invalid or unrecognized chromosome labels;</li>
 <li>removes multi-allelic sites, defined as duplicated
@@ -525,6 +536,15 @@ coefficient matrix can be extracted from
 <code>processed$external.ss</code>. Unlike <code><a href="../reference/BRIERi.html">BRIERi()</a></code>,
 <code><a href="../reference/BRIERs.html">BRIERs()</a></code> does not require an intercept row in
 beta.external.</p>
+<p><code><a href="../reference/BRIERs.html">BRIERs()</a></code> works on standardized genotypes, so the
+external coefficients must be on the per-SD scale.
+<code><a href="../reference/preprocessS.html">preprocessS()</a></code> aligns the alleles but does not change the
+scale of the coefficients. Per-allele weights, such as PGS Catalog
+scores, are converted beforehand with the allele frequency <span class="math inline">\(p\)</span> in a reference panel of the target
+ancestry, <span class="math inline">\(\beta_{SD} = \beta
+\sqrt{2p(1-p)}\)</span>, as in the <a href="Example_panAFR.html">cross-ancestry real data example</a>. The two
+example scores are on their published per-allele scale, so the code
+below only illustrates how the calls fit together.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">LD.input</span> <span class="op">&lt;-</span> <span class="va">dat</span><span class="op">$</span><span class="va">target.ld.mat</span><span class="op">[</span><span class="va">processed</span><span class="op">$</span><span class="va">target.ld.keep</span>, <span class="va">processed</span><span class="op">$</span><span class="va">target.ld.keep</span><span class="op">]</span></span>
 <span><span class="va">external.mat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span></span>
@@ -536,25 +556,31 @@ beta.external.</p>
 <span>  beta.external <span class="op">=</span> <span class="va">external.mat</span>, </span>
 <span>  multi.method <span class="op">=</span> <span class="st">"stacking"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>If model selection is performed using criteria that require an
-estimate of SNP heritability, users may compute heritability externally
-and pass it to <code><a href="../reference/BRIERs.selection.html">BRIERs.selection()</a></code>. Here we use the SNP
-heritability that Pan-UKB reports for this GWAS (0.41, RHE-mc, observed
-scale); with other summary statistics it can be estimated, for example,
-with LD score regression (package <code>ldscr</code>).</p>
+<p>Without a validation set, <code><a href="../reference/BRIERs.selection.html">BRIERs.selection()</a></code> can select
+<span class="math inline">\((\eta, \lambda)\)</span> by an information
+criterion: <code>criteria = "AIC"</code>, <code>"HQIC"</code>, or
+<code>"BIC"</code>. These criteria need the GWAS sample size
+<code>TN</code>, and their penalty is multiplied by
+<code>(1 - h2)</code>, where <code>h2</code> is the SNP heritability
+(default 0). Users may compute heritability externally and pass it to
+<code><a href="../reference/BRIERs.selection.html">BRIERs.selection()</a></code>. Here we use the SNP heritability that
+Pan-UKB reports for this GWAS (0.41, RHE-mc, observed scale); with other
+summary statistics it can be estimated, for example, with LD score
+regression (package <code>ldscr</code>).</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BRIERs.selection.html">BRIERs.selection</a></span><span class="op">(</span></span>
-<span>  <span class="va">fit</span>, criteria <span class="op">=</span> <span class="st">"GIC"</span>, </span>
+<span>  <span class="va">fit</span>, criteria <span class="op">=</span> <span class="st">"BIC"</span>,</span>
 <span>  TN <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">target.ss</span><span class="op">$</span><span class="va">NMISS</span><span class="op">)</span>, </span>
 <span>  h2 <span class="op">=</span> <span class="fl">0.4148</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co"># Best eta: 0.695 </span></span>
 <span><span class="co"># Best lambda: 0 </span></span></code></pre></div>
-<p>The <code><a href="../reference/plot.eta.html">plot.eta()</a></code> function visualize the selection of <span class="math inline">\(\eta\)</span> using GIC.</p>
+<p>The <code><a href="../reference/plot.eta.html">plot.eta()</a></code> function visualizes the selection of
+<span class="math inline">\(\eta\)</span> by BIC.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot.eta.html">plot.eta</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 <div style="display: flex; justify-content: space-between;">
-<p><img src="../reference/figures/line.eta_height_BRIERs_GIC.png" alt="Generalized information criterion as a function of eta" style="width:49%;"></p>
+<p><img src="../reference/figures/line.eta_height_BRIERs_GIC.png" alt="Bayesian information criterion as a function of eta" style="width:49%;"></p>
 </div>
 </div>
 <div class="section level3">
@@ -572,17 +598,22 @@ LD block definitions through the <code>LDB</code> argument. Although
 this argument is optional, it is highly recommended for large SNP sets
 because block-wise LD calculation can substantially reduce memory usage
 and computational cost. The <code>BRIER</code> package provides
-predefined LD block definitions based on Berisa and Pickrell (2015),
+predefined LD block definitions based on Berisa and Pickrell (2016),
 which can be retrieved using the helper function
 <code><a href="../reference/getLDB.html">getLDB()</a></code>.</p>
 <p>If <code>LDB</code> is provided, SNP annotation must also be supplied
 through the <code>SNP.info</code> argument. The <code>SNP.info</code>
 data frame should contain chromosome and base-pair position columns
 named exactly <code>CHR</code> and <code>BP</code>, so that SNPs can be
-assigned to LD blocks.</p>
-<p>The argument <code>tau</code> controls optional soft-thresholding of
-pairwise correlations. By default, <code>tau = 0</code>, so no
-soft-thresholding is applied. Larger values of <code>tau</code> shrink
+assigned to LD blocks. Both columns must hold numbers (<code>1</code>,
+not <code>chr1</code>), and the SNPs must be grouped by chromosome and
+sorted by position within each chromosome, because LD blocks are
+contiguous columns; <code><a href="../reference/calLD.html">calLD()</a></code> stops otherwise.</p>
+<p>The argument <code>tau</code> controls optional thresholding of
+pairwise correlations: soft-thresholding when <code>LDB</code> is
+provided, and setting correlations with absolute value below
+<code>tau</code> to zero otherwise. By default, <code>tau = 0</code>, so
+no thresholding is applied. Larger values of <code>tau</code> shrink
 small correlations to zero, which can further reduce memory usage and
 improve computational efficiency when the number of predictors is
 large.</p>
@@ -597,6 +628,7 @@ non-constant predictors. In this case, users should subset
 annotation remains aligned with the LD matrix.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co">## Read genotype data from PLINK BED format</span></span>
+<span><span class="co">## (needs the BEDMatrix package, which is not installed with BRIER)</span></span>
 <span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu">BEDMatrix</span><span class="fu">::</span><span class="fu">BEDMatrix</span><span class="op">(</span><span class="st">"path_to_bed"</span><span class="op">)</span></span>
 <span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span></span>
 <span></span>
@@ -604,7 +636,7 @@ annotation remains aligned with the LD matrix.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">SNP.info</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CHR"</span>, <span class="st">"ID"</span>, <span class="st">"V3"</span>, <span class="st">"BP"</span>, <span class="st">"A1"</span>, <span class="st">"A2"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co">## Retrieve predefined LD blocks</span></span>
-<span><span class="va">LDB.path</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getLDB.html">getLDB</a></span><span class="op">(</span>race <span class="op">=</span> <span class="st">"AFR"</span>, build <span class="op">=</span> <span class="st">"hg19"</span><span class="op">)</span></span>
+<span><span class="va">LDB.path</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getLDB.html">getLDB</a></span><span class="op">(</span>ancestry <span class="op">=</span> <span class="st">"AFR"</span>, build <span class="op">=</span> <span class="st">"hg19"</span><span class="op">)</span></span>
 <span><span class="va">LDB</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table</a></span><span class="op">(</span><span class="va">LDB.path</span>, header <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co">## Convert chromosome labels such as "chr1" to numeric chromosome IDs</span></span>
@@ -664,7 +696,7 @@ be used when rare variants are of primary interest.</li>
 <li>Filter variants by imputation quality, for example retaining
 variants with imputation <code>R^2 &gt;= 0.7</code> or another
 study-specific threshold.</li>
-<li>Remove variants showing strong deviation from Hardy–Weinberg
+<li>Remove variants showing strong deviation from Hardy-Weinberg
 equilibrium within the target cohort, when appropriate for the study
 design.</li>
 <li>Check and harmonize the genome build across all inputs, such as

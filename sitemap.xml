@@ -13,6 +13,7 @@
 <url><loc>https://um-kevinhe.github.io/BRIER/articles/index.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/authors.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/index.html</loc></url>
+<url><loc>https://um-kevinhe.github.io/BRIER/news/index.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/BRIER-package.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/BRIERfull.bopt.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/BRIERfull.html</loc></url>
@@ -34,6 +35,7 @@
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/LD_blocks.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/LD_sigma.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/calLD.html</loc></url>
+<url><loc>https://um-kevinhe.github.io/BRIER/reference/calSumstats.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/calcDev.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/calcExtXtY.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/calcExtY.html</loc></url>
@@ -51,12 +53,17 @@
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/convertLD.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/convertLDref.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/dedupExternals.html</loc></url>
+<url><loc>https://um-kevinhe.github.io/BRIER/reference/dot-check_kkt.html</loc></url>
+<url><loc>https://um-kevinhe.github.io/BRIER/reference/dot-constrained_quadratic.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/dot-constrained_solve.html</loc></url>
+<url><loc>https://um-kevinhe.github.io/BRIER/reference/dot-eb_penalty.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/dot-kkt_residual.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/dot-offset_intercept.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/dot-project_weights.html</loc></url>
+<url><loc>https://um-kevinhe.github.io/BRIER/reference/dot-ridge_weights.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/dot-screen_cv.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/dot-screen_valfree.html</loc></url>
+<url><loc>https://um-kevinhe.github.io/BRIER/reference/downloadPublicResource.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/evalMetric.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/g_link.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/getLDB.html</loc></url>
@@ -74,10 +81,12 @@
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/preprocessI.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/preprocessS.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/pseudo_validation.html</loc></url>
+<url><loc>https://um-kevinhe.github.io/BRIER/reference/publicResources.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/reduceExternalsPCA.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/screenExternals.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/stack_weights.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/stack_weights_response.html</loc></url>
+<url><loc>https://um-kevinhe.github.io/BRIER/reference/stack_weights_ridge_response.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/stack_weights_softmax.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/stacking_binomial.html</loc></url>
 <url><loc>https://um-kevinhe.github.io/BRIER/reference/stacking_gaussian.html</loc></url>

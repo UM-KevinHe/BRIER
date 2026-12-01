@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -114,28 +114,31 @@ different data-availability settings.</p>
 integration framework to improve prediction of complex traits in a
 target local cohort by leveraging information from external sources
 under diverse data-availability settings. The framework is implemented
-through three principled module functions, <code>BRIER.FULL</code>,
-<code>BRIER.I</code>, and <code>BRIER.S</code>. Below, we briefly
+through three principled module functions, <code><a href="../reference/BRIERfull.html">BRIERfull()</a></code>,
+<code><a href="../reference/BRIERi.html">BRIERi()</a></code>, and <code><a href="../reference/BRIERs.html">BRIERs()</a></code>. Below, we briefly
 describe the setting for which each function is designed and provide
 worked examples illustrating their use.</p>
-<p><code>BRIER.FULL</code> is designed for settings in which
+<p><code><a href="../reference/BRIERfull.html">BRIERfull()</a></code> is designed for settings in which
 <strong>individual-level data</strong> are available in both the target
 cohort and the external cohort. In particular, both the outcome <span class="math inline">\(y\)</span> and predictor matrix <span class="math inline">\(X\)</span> are observed for samples from each data
 source.</p>
-<p><code>BRIER.I</code> is designed for settings in which
+<p><code><a href="../reference/BRIERi.html">BRIERi()</a></code> is designed for settings in which
 <strong>individual-level data</strong> are available in the target
 cohort, but the external sources do not share raw data and instead
 provide only <strong>pre-trained models</strong> (e.g., published PRS
 weights, penalized regression coefficients). Such settings commonly
 arise in applications such as predicting binary disease status using
-gene expression profiles , or constructing genetic prognostic models for
-time-to-event outcomes .</p>
-<p><code>BRIER.S</code> is designed for settings where only summary
-statistics (e.g. GWAS summary statistics and LD matrix) are available in
-both target and external cohorts. This module is particularly useful for
-constructing predictors such as polygenic risk scores (PRS) from GWAS
-summary statistics, or genetically regulated expression (GReX) models
-from eQTL summary statistics .</p>
+gene expression profiles <span class="citation">(Li et al. 2024)</span>,
+or constructing genetic prognostic models for time-to-event outcomes
+<span class="citation">(Wang et al. 2023)</span>.</p>
+<p><code><a href="../reference/BRIERs.html">BRIERs()</a></code> is designed for settings where the target
+cohort provides only <strong>summary statistics</strong> (e.g. GWAS
+summary statistics and an LD matrix) and the external sources provide
+<strong>pre-trained models</strong> (coefficients). This module is
+particularly useful for constructing predictors such as polygenic risk
+scores (PRS) <span class="citation">(<span class="nocase">Li et
+al.</span> 2022)</span> from GWAS summary statistics, or genetically
+regulated expression (GReX) models from eQTL summary statistics <span class="citation">(Zhang et al. 2022)</span>.</p>
 <p>We provide a flowchart outlining the <code>BRIER</code> pipeline and
 its major components.</p>
 <div class="float">
@@ -158,9 +161,8 @@ individual-level data, summary statistics, and pre-trained external
 models.</li>
 <li>
 <strong>Support various distribution families from complex
-traits</strong><br><code>BRIER</code> supports a wide range of distribution families to
-accommodate continuous, binomial, count, and time-to-event
-outcomes.</li>
+traits</strong><br><code>BRIER</code> supports the Gaussian, binomial, and Poisson families
+to accommodate continuous, binary, and count outcomes.</li>
 <li>
 <strong>A suite of hyperparameter tuning tools.</strong><br>
 Provide information-criterion based hyperparameter tuning for core
@@ -169,26 +171,33 @@ modeling functions (<code>BRIERi.selection</code>, and
 validation set.</li>
 <li>
 <strong>Integration of multiple external models.</strong><br>
-Ensemble-based weighting of multiple external models enables scalable
-integration of multiple information sources without inflating the
-hyperparameter space, substantially reducing computational burden.</li>
+The argument <code>multi.method</code> offers five ways to use several
+external models: a separate integration weight for each model
+(<code>"ind"</code>), a principal component combination
+(<code>"PCA"</code>), and three stacking combinations
+(<code>"stacking"</code>, <code>"stacking.c"</code>,
+<code>"stacking.r"</code>). The combined options keep a single
+integration weight, so the hyperparameter space does not grow with the
+number of external models.</li>
 </ul>
 <p>In addition, <code>BRIER</code> includes several features designed to
 improve practical usability in genetic applications:</p>
 <ul>
 <li>
-<strong>Improved computational efficiency.</strong><br>
+<strong>Efficient computation.</strong><br>
 Core components are fully optimized using Rcpp and support multi-core
 parallel computing, resulting in substantial runtime improvements for
 large-scale genetic analyses.</li>
 <li>
-<strong>Support for imputed genotype data.</strong><br>
-The <code>calLD</code> module directly processes imputed genotype data
-in BGEN files to generate sparse LD matrices.</li>
+<strong>LD matrix calculation.</strong><br><code><a href="../reference/calLD.html">calLD()</a></code> computes a sparse, optionally block-structured, LD
+matrix from a genotype matrix in memory.</li>
 <li>
-<strong>Precomputed ancestry-specific LD panels.</strong><br>
-Built-in LD reference panels for major global ancestries (EUR, AFR, EAS,
-SAS, AMR) are provided in both hg19 and hg38 genomic builds.</li>
+<strong>Ancestry-specific LD blocks.</strong><br>
+LD block definitions (Berisa and Pickrell) for AFR, EAS, and EUR, in
+both hg19 and hg38 genomic builds, are available through
+<code><a href="../reference/getLDB.html">getLDB()</a></code>. LD reference panels are not shipped with the
+package: public panels are converted with
+<code><a href="../reference/convertLDref.html">convertLDref()</a></code>.</li>
 <li>
 <strong>Model interpretability.</strong><br>
 A collection of downstream analysis and visualization tools is provided
@@ -201,13 +210,19 @@ models.</li>
 <h2 id="sec-install">2. Installation<a class="anchor" aria-label="anchor" href="#sec-install"></a>
 </h2>
 <p><code>BRIER</code> requires the following R packages:
-<code>Rcpp</code>,<code>RcppArmadillo</code>, <code>Matrix</code>,
-<code>pROC</code>. These can be installed with</p>
+<code>Rcpp</code>, <code>RcppArmadillo</code>, <code>Matrix</code>,
+<code>ggplot2</code>, <code>pROC</code>, <code>quadprog</code>,
+<code>rlang</code>. These can be installed with</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Rcpp"</span>, <span class="st">"RcppArmadillo"</span>, <span class="st">"Matrix"</span>, <span class="st">"BEDMatrix"</span>, <span class="st">"pROC"</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Rcpp"</span>, <span class="st">"RcppArmadillo"</span>, <span class="st">"Matrix"</span>, <span class="st">"ggplot2"</span>, <span class="st">"pROC"</span>, <span class="st">"quadprog"</span>, <span class="st">"rlang"</span><span class="op">)</span>,</span>
 <span>    dependencies <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+<p>Two optional packages are needed only by specific functions:
+<code>rBayesianOptimization</code> by the Bayesian optimization
+functions (<code><a href="../reference/BRIERfull.bopt.html">BRIERfull.bopt()</a></code>, <code><a href="../reference/BRIERi.bopt.html">BRIERi.bopt()</a></code>,
+<code><a href="../reference/BRIERs.bopt.html">BRIERs.bopt()</a></code>), and the Bioconductor package
+<code>rhdf5</code> by <code><a href="../reference/convertLDref.html">convertLDref()</a></code>.</p>
 <p>The package can then be installed from GitHub using:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"UM-KevinHe/BRIER"</span>, ref <span class="op">=</span> <span class="st">"main"</span><span class="op">)</span></span></code></pre></div>
@@ -229,21 +244,22 @@ available across cohorts.</p>
 <ul>
 <li>a pooled individual-level predictor design matrix <code>X</code>
 containing observations from both the target and external cohorts;</li>
-<li>a phenotype or outcome vector <code>y</code> for all observations in
-the pooled data;</li>
-<li>an indicator vector <code>cohort</code> specifying the which cohort
-each observation belongs to;</li>
-<li>a list of tuning parameters <code>eta.list</code>, specifying the
-degree of information transferred from each external cohort. If a single
-vector is provided, it is automatically replicated across multiple
-external cohorts;</li>
+<li>a phenotype or outcome vector <code>y</code> (a vector or a
+one-column matrix) for all observations in the pooled data;</li>
+<li>an indicator vector <code>cohort</code> specifying which cohort each
+observation belongs to;</li>
+<li>a list of tuning parameters <code>eta.list</code>, with one numeric
+vector of candidate values per external cohort, specifying the degree of
+information transferred from each external cohort. If a single vector is
+provided instead of a list, it is replicated across the external cohorts
+with a warning;</li>
 <li>model specification arguments, such as the outcome family
 <code>family</code> and penalty type <code>penalty</code>.</li>
 </ul>
-<p><code><a href="../reference/BRIERfull.html">BRIERfull()</a></code> currently supports continuous, binary,
-count, and time-to-event outcomes through Gaussian, Binomial, Poisson,
-and Cox regression models. Users should restrict the analysis to
-predictors that are shared across the target and external cohorts.</p>
+<p><code><a href="../reference/BRIERfull.html">BRIERfull()</a></code> currently supports continuous, binary, and
+count outcomes through Gaussian, binomial, and Poisson regression
+models. Users should restrict the analysis to predictors that are shared
+across the target and external cohorts.</p>
 <p>In this section, we provide a toy example illustrating the use of
 <code><a href="../reference/BRIERfull.html">BRIERfull()</a></code> with the built-in dataset
 <code>Data_BRIERfull</code>.</p>
@@ -284,20 +300,21 @@ information from the external cohort. The user should rely on prior
 knowledge or problem-specific considerations to determine an appropriate
 range of <span class="math inline">\(\eta\)</span>’s.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BRIERfull.html">BRIERfull</a></span><span class="op">(</span></span>
-<span>  <span class="va">X</span>, <span class="va">y</span>, cohort <span class="op">=</span> <span class="va">index</span>, </span>
-<span>  eta.list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">eta.grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BRIERfull.html">BRIERfull</a></span><span class="op">(</span></span>
+<span>  <span class="va">X</span>, <span class="va">y</span>, cohort <span class="op">=</span> <span class="va">index</span>,</span>
+<span>  eta.list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">eta.grid</span>, <span class="va">eta.grid</span><span class="op">)</span>   <span class="co"># one grid per external cohort</span></span>
 <span>  <span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="hyperparameters-tuning">3.3 Hyperparameters tuning<a class="anchor" aria-label="anchor" href="#hyperparameters-tuning"></a>
 </h3>
-<p>The framework involves two classes of hyperparameters: the
-regularization parameter <span class="math inline">\(\lambda\)</span>
-and the integration weights <span class="math inline">\(\{\eta_m\}_{m=1}^M\)</span>. For the
+<p>The <code>BRIER</code> framework involves two classes of
+hyperparameters: the regularization parameter <span class="math inline">\(\lambda\)</span> and the integration weights <span class="math inline">\(\{\eta_m\}_{m=1}^M\)</span>. For the
 regularization parameter <span class="math inline">\(\lambda\)</span>,
 we adopt the classic regularization path strategy implemented in package
-, and provide a data-driven sequence of <span class="math inline">\(\lambda\)</span> for each <span class="math inline">\(\eta\)</span> value.</p>
+<code>ncvreg</code> <span class="citation">(Breheny and Huang
+2011)</span>, and provide a data-driven sequence of <span class="math inline">\(\lambda\)</span> for each <span class="math inline">\(\eta\)</span> value.</p>
 <p>Tuning the integration weights <span class="math inline">\(\eta\)</span> is more challenging due to the
 heterogeneity between the target and external data sources.
 <code>BRIER</code> provides two strategies for tuning <span class="math inline">\(\eta\)</span>: grid search and Bayesian
@@ -343,7 +360,9 @@ function of <span class="math inline">\(\eta_1\)</span> and <span class="math in
 identified as the combination <span class="math inline">\((\eta_1,
 \eta_2)\)</span> that minimizes the evaluation criterion.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot.eta.html">plot.eta</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot.eta.html">plot.eta</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">out</span><span class="op">$</span><span class="va">summary.df</span><span class="op">)</span></span>
 <span><span class="co">#       eta_1 eta_2      criteria   metric metric.lo metric.hi</span></span>
 <span><span class="co"># 1 0.0000000     0 gaussian.mspe 131.5424        NA        NA</span></span>
@@ -357,17 +376,17 @@ identified as the combination <span class="math inline">\((\eta_1,
 <span><span class="va">df</span><span class="op">$</span><span class="va">eta_1_lab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">df</span><span class="op">$</span><span class="va">eta_1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">df</span><span class="op">$</span><span class="va">eta_2_lab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">df</span><span class="op">$</span><span class="va">eta_2</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">best</span> <span class="op">&lt;-</span> <span class="va">df</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.min</a></span><span class="op">(</span><span class="va">df</span><span class="op">$</span><span class="va">metric</span><span class="op">)</span>, <span class="op">]</span></span>
-<span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu">ggplot</span><span class="op">(</span><span class="va">df</span>, <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">eta_1_lab</span>, y <span class="op">=</span> <span class="va">eta_2_lab</span>, fill <span class="op">=</span> <span class="va">metric</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">geom_tile</span><span class="op">(</span>color <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">geom_point</span><span class="op">(</span></span>
-<span>    data <span class="op">=</span> <span class="va">best</span>, <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">eta_1_lab</span>, y <span class="op">=</span> <span class="va">eta_2_lab</span><span class="op">)</span>,</span>
+<span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">df</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">eta_1_lab</span>, y <span class="op">=</span> <span class="va">eta_2_lab</span>, fill <span class="op">=</span> <span class="va">metric</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html" class="external-link">geom_tile</a></span><span class="op">(</span>color <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span></span>
+<span>    data <span class="op">=</span> <span class="va">best</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">eta_1_lab</span>, y <span class="op">=</span> <span class="va">eta_2_lab</span><span class="op">)</span>,</span>
 <span>    shape <span class="op">=</span> <span class="fl">17</span>, size <span class="op">=</span> <span class="fl">5</span>, color <span class="op">=</span> <span class="st">"black"</span>, inherit.aes <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">scale_fill_gradient</span><span class="op">(</span>low <span class="op">=</span> <span class="st">"#31a354"</span>, high <span class="op">=</span> <span class="st">"#f7fcb9"</span>, name <span class="op">=</span> <span class="st">"MSPE"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">labs</span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">eta</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">eta</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">theme_classic</span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">13</span>, base_family <span class="op">=</span> <span class="st">"serif"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">theme</span><span class="op">(</span></span>
-<span>    panel.grid <span class="op">=</span> <span class="fu">element_blank</span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_gradient.html" class="external-link">scale_fill_gradient</a></span><span class="op">(</span>low <span class="op">=</span> <span class="st">"#31a354"</span>, high <span class="op">=</span> <span class="st">"#f7fcb9"</span>, name <span class="op">=</span> <span class="st">"MSPE"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">eta</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">eta</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_classic</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">13</span>, base_family <span class="op">=</span> <span class="st">"serif"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span></span>
+<span>    panel.grid <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="va">p</span></span></code></pre></div>
 <div style="display: flex; justify-content: space-between;">
@@ -387,28 +406,50 @@ typically represented by estimated regression coefficients <span class="math inl
 individual-level target data through function <code><a href="../reference/BRIERi.html">BRIERi()</a></code>.</p>
 <p>To use <code><a href="../reference/BRIERi.html">BRIERi()</a></code>, users need to provide:</p>
 <ul>
-<li>an individual-level predictor design matrix <code>X</code> from both
-the target cohort;</li>
-<li>a phenotype or outcome vector <code>y</code> from both the target
-cohort;</li>
+<li>an individual-level predictor design matrix <code>X</code> from the
+target cohort;</li>
+<li>a phenotype or outcome vector <code>y</code> (a vector or a
+one-column matrix) from the target cohort;</li>
 <li>a matrix of external coefficient estimates
 <code>beta.external</code>, where each column corresponds to one
 external model. The coefficient vector should include an intercept
 estimate;</li>
-<li>a list of tuning parameters <code>eta.list</code>, specifying the
-degree of information transferred from each external cohort. If a single
-vector is provided, it is automatically replicated across multiple
-external cohorts;</li>
+<li>a list of tuning parameters <code>eta.list</code>, with one numeric
+vector of candidate values per external model, specifying the degree of
+information transferred from each external model. If a single vector is
+provided instead of a list, it is replicated across the external models
+with a warning;</li>
 <li>model specification arguments, such as the outcome family
 <code>family</code> and penalty type <code>penalty</code>.</li>
 </ul>
 <p>In this section, we provide a toy example illustrating the
 integration of a single external model using <code><a href="../reference/BRIERi.html">BRIERi()</a></code> with
 the built-in dataset <code>Data_BRIERi</code>. To integrate multiple
-external models, <code><a href="../reference/BRIERi.html">BRIERi()</a></code> provides several combination
-strategies through the argument <code>multi.method</code>, including
-direct use of multiple external models, principal component analysis
-(PCA)-based combination, and stacking-based combination. Details are
+external models, <code><a href="../reference/BRIERi.html">BRIERi()</a></code> provides five combination
+strategies through the argument <code>multi.method</code>:</p>
+<ul>
+<li>
+<code>"ind"</code> (default): each external model keeps its own
+integration weight;</li>
+<li>
+<code>"PCA"</code>: the external models are combined through the
+first principal component of their coefficients;</li>
+<li>
+<code>"stacking"</code>: the external models are combined with
+stacking weights estimated from the target data;</li>
+<li>
+<code>"stacking.c"</code>: stacking with weights that are
+non-negative and sum to one;</li>
+<li>
+<code>"stacking.r"</code>: ridge stacking with an empirical Bayes
+penalty, for a large panel of external models. For a binary or count
+outcome the weights are shrunk towards equal weights rather than towards
+zero.</li>
+</ul>
+<p>Whatever the strategy, near-identical external models are removed
+first (argument <code>dedup.cor</code>, 0.9 by default;
+<code>NULL</code> turns the step off). A large panel can also be
+screened beforehand with <code><a href="../reference/screenExternals.html">screenExternals()</a></code>. Details are
 provided in <a href="Appendix_Multiple.html">Appendix: Integration of
 Multiple External Models</a>.</p>
 <div class="section level3">
@@ -437,20 +478,20 @@ rely on prior knowledge or problem-specific considerations to determine
 an appropriate range of <span class="math inline">\(\eta\)</span>’s.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BRIERi.html">BRIERi</a></span><span class="op">(</span></span>
-<span>  <span class="va">X</span>, <span class="va">y</span>, </span>
-<span>  beta.external <span class="op">=</span> <span class="va">beta.external</span>, </span>
-<span>  eta.list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">X</span>, <span class="va">y</span>,</span>
+<span>  beta.external <span class="op">=</span> <span class="va">beta.external</span>,</span>
+<span>  eta.list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="hyperparameters-tuning-1">4.3 Hyperparameters tuning<a class="anchor" aria-label="anchor" href="#hyperparameters-tuning-1"></a>
 </h3>
-<p>The framework involves two classes of hyperparameters: the
-regularization parameter <span class="math inline">\(\lambda\)</span>
-and the integration weights <span class="math inline">\(\{\eta_m\}_{m=1}^M\)</span>. For the
+<p>The <code>BRIER</code> framework involves two classes of
+hyperparameters: the regularization parameter <span class="math inline">\(\lambda\)</span> and the integration weights <span class="math inline">\(\{\eta_m\}_{m=1}^M\)</span>. For the
 regularization parameter <span class="math inline">\(\lambda\)</span>,
 we adopt the classic regularization path strategy implemented in package
-, and provide a data-driven sequence of <span class="math inline">\(\lambda\)</span> for each <span class="math inline">\(\eta\)</span> value.</p>
+<code>ncvreg</code> <span class="citation">(Breheny and Huang
+2011)</span>, and provide a data-driven sequence of <span class="math inline">\(\lambda\)</span> for each <span class="math inline">\(\eta\)</span> value.</p>
 <p>Tuning the integration weights <span class="math inline">\(\eta\)</span> is more challenging due to the
 heterogeneity between the target and external data sources.
 <code>BRIER</code> provides two strategies for tuning <span class="math inline">\(\eta\)</span>: grid search and Bayesian
@@ -468,8 +509,8 @@ criteria, with the specific deviance definition provided in <a href="Appendix_Di
 Metrics</a>.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BRIERi.cv.html">BRIERi.cv</a></span><span class="op">(</span></span>
-<span>  <span class="va">X</span>, <span class="va">y</span>, beta.external <span class="op">=</span> <span class="va">beta.external</span>, </span>
-<span>  eta.list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, </span>
+<span>  <span class="va">X</span>, <span class="va">y</span>, beta.external <span class="op">=</span> <span class="va">beta.external</span>,</span>
+<span>  eta.list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co"># Best eta: 5.995 </span></span>
@@ -489,19 +530,50 @@ Family and Evaluation Metrics</a>.</p>
 <span><span class="co"># Best eta:  3.594 </span></span>
 <span><span class="co"># Best lambda: 0.181</span></span></code></pre></div>
 <p>For continuous, binary, and count outcomes, users can also utilize
-information-based criteria to tune the optimal hyperparameters <span class="math inline">\((\eta, \lambda)\)</span>. We implemented Bayesian
-information criteria (BIC), Mallow’s <span class="math inline">\(C_p\)</span> (<span class="math inline">\(C_p\)</span>), and generalized cross validation
-(GCV;). The required arguments of different tuning methods are
-summarized in the table below. Detailed formula of information criteria
-is summarized in <a href="Appendix_IC.html">Appendix: Information
-Criteria for Hyper-parameter Tuning</a>.</p>
-<p>Based on simulation studies with continuous and binary outcomes, we
-recommend <code>Cp</code> when no validation set is available: it came
-closest to selection on a validation set, while <code>BIC</code> keeps
-too few predictors when the target and external populations differ.</p>
+information-based criteria to tune the optimal hyperparameters <span class="math inline">\((\eta, \lambda)\)</span> on the training data,
+without a validation set. <code><a href="../reference/BRIERi.selection.html">BRIERi.selection()</a></code> implements
+three information criteria of the same form,</p>
+<p><span class="math display">\[\text{IC} = \text{fit term} + \kappa \,
+\frac{df}{n},\]</span></p>
+<p>where <span class="math inline">\(\kappa = 2\)</span> for the Akaike
+information criterion (<code>criteria = "AIC"</code>), <span class="math inline">\(\kappa = 2 \log(\log n)\)</span> for the
+Hannan-Quinn information criterion (<code>criteria = "HQIC"</code>), and
+<span class="math inline">\(\kappa = \log n\)</span> for the Bayesian
+information criterion (<code>criteria = "BIC"</code>). Here <span class="math inline">\(n\)</span> is the sample size (argument
+<code>n</code>, by default the training sample size), and <span class="math inline">\(df\)</span> is the number of nonzero coefficients
+divided by <span class="math inline">\(1 + \sum_m \eta_m\)</span>. Two
+other definitions of the degrees of freedom can be requested when the
+model is fitted, through the argument <code>df.method</code>
+(<code>"active"</code>, the default, <code>"divergence"</code>, or
+<code>"lqa"</code>).</p>
+<p>The fit term depends on the outcome family:</p>
+<ul>
+<li>Gaussian outcome, <code>res.var = "known"</code> (default): the
+training mean squared error (the residual sum of squares divided by
+<span class="math inline">\(n\)</span>) divided by the residual variance
+<code>y.var * (1 - h2)</code>. <code>y.var</code> is the variance of the
+outcome (by default the variance of the training outcome), and
+<code>h2</code> is the share of the outcome variance explained by the
+predictors (default 0).</li>
+<li>Gaussian outcome, <code>res.var = "estimated"</code>: the logarithm
+of the training mean squared error. This option fails when there are
+more predictors than samples, because the residual sum of squares goes
+to zero along the path.</li>
+<li>Binary and count outcomes: the mean deviance. The arguments
+<code>res.var</code>, <code>y.var</code>, and <code>h2</code> have no
+effect.</li>
+</ul>
+<p>Generalized cross-validation (<code>criteria = "gcv"</code>) is also
+available, and it is the default when <code>criteria</code> is omitted.
+Detailed formula of information criteria is summarized in <a href="Appendix_IC.html">Appendix: Information Criteria for
+Hyper-parameter Tuning</a>.</p>
+<p>When no validation set is available we recommend <code>"HQIC"</code>:
+across our simulations and real data it stayed closest to selection on a
+validation set. <code>"AIC"</code> keeps more predictors and
+<code>"BIC"</code> fewer.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BRIERi.selection.html">BRIERi.selection</a></span><span class="op">(</span></span>
-<span>  <span class="va">fit</span>, criteria <span class="op">=</span> <span class="st">"Cp"</span></span>
+<span>  <span class="va">fit</span>, criteria <span class="op">=</span> <span class="st">"AIC"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p>The function <code>plot.eta</code> can be used to guide and visualize
 the selection of the optimal integration weight <span class="math inline">\(\eta\)</span> based on predictive performance
@@ -516,20 +588,21 @@ depending on the metric) the evaluation criterion.</p>
 <code class="sourceCode R"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot.eta.html">plot.eta</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="va">out</span><span class="op">$</span><span class="va">plot</span></span></code></pre></div>
 <div style="display: flex; justify-content: space-between;">
-<p><img src="../reference/figures/line.eta_ext1_BRIERi_gaussian.mspe.png" alt="Mean squared prediction error on the validation set as a function of eta" style="width:49%;"><img src="../reference/figures/line.eta_ext1_BRIERi_BIC.png" alt="Bayesian information riterion as a function of eta" style="width:49%;"></p>
+<p><img src="../reference/figures/line.eta_ext1_BRIERi_gaussian.mspe.png" alt="Mean squared prediction error on the validation set as a function of eta" style="width:49%;"><img src="../reference/figures/line.eta_ext1_BRIERi_BIC.png" alt="Bayesian information criterion as a function of eta" style="width:49%;"></p>
 </div>
 </div>
 </div>
 <div class="section level2">
-<h2 id="sec-BRIERs">5. <code>BRIERs</code>: modeling using summary level target and
-external data<a class="anchor" aria-label="anchor" href="#sec-BRIERs"></a>
+<h2 id="sec-BRIERs">5. <code>BRIERs</code>: modeling with summary-level target data and
+trained external models<a class="anchor" aria-label="anchor" href="#sec-BRIERs"></a>
 </h2>
-<p>When only summary statistics are available for the target and
-external cohorts, <code>BRIER.S</code> provides a flexible framework for
-integrating target and external information using Bregman divergence.
-The most common source of such summary statistics is marginal GWAS
-analyses of the trait of interest and <code>BRIERs</code> model the
-polygenic risk of the trait of interest.</p>
+<p>When only summary statistics are available for the target cohort and
+the external sources provide trained prediction models,
+<code><a href="../reference/BRIERs.html">BRIERs()</a></code> provides a flexible framework for integrating
+target and external information using Bregman divergence. The most
+common source of such summary statistics is marginal GWAS analyses of
+the trait of interest and <code>BRIERs</code> model the polygenic risk
+of the trait of interest.</p>
 <p>To use <code><a href="../reference/BRIERs.html">BRIERs()</a></code>, users need to provide:</p>
 <ul>
 <li>A data frame <code>sumstats</code> of marginal correlation estimate
@@ -540,24 +613,32 @@ target cohort;</li>
 <code>beta.external</code>, where each column corresponds to one
 external model. The coefficient vector should not include an intercept
 estimate;</li>
-<li>a list of tuning parameters <code>eta.list</code>, specifying the
-degree of information transferred from each external cohort. If a single
-vector is provided, it is automatically replicated across multiple
-external cohorts;</li>
+<li>a list of tuning parameters <code>eta.list</code>, with one numeric
+vector of candidate values per external model, specifying the degree of
+information transferred from each external model. If a single vector is
+provided instead of a list, it is replicated across the external models
+with a warning;</li>
 <li>model specification arguments, such as the outcome family
 <code>family</code> and penalty type <code>penalty</code>.</li>
 </ul>
 <p>We note that if only GWAS summary statistics or marginal correlation
 are available from external cohorts, users should train a joint model
-directly from summary-level data. <code>BRIER.S</code> currently
-supports modeling of continous, binary, and count outcomes.</p>
+directly from summary-level data. <code><a href="../reference/BRIERs.html">BRIERs()</a></code> currently
+supports modeling of continuous, binary, and count outcomes.</p>
 <p>In this section, we provide a toy example illustrating the
 integration of a single external model using <code><a href="../reference/BRIERs.html">BRIERs()</a></code> with
 the built-in dataset <code>Data_BRIERs</code>. To integrate multiple
-external models, <code><a href="../reference/BRIERs.html">BRIERs()</a></code> provides several combination
-strategies through the argument <code>multi.method</code>, including
-direct use of multiple external models, principal component analysis
-(PCA)-based combination, and stacking-based combination. Details are
+external models, <code><a href="../reference/BRIERs.html">BRIERs()</a></code> takes the same five values of the
+argument <code>multi.method</code> as <code><a href="../reference/BRIERi.html">BRIERi()</a></code> (<a href="#sec-BRIERi">Section 4</a>): <code>"ind"</code> (default),
+<code>"PCA"</code>, <code>"stacking"</code>, <code>"stacking.c"</code>,
+and <code>"stacking.r"</code>. In <code><a href="../reference/BRIERs.html">BRIERs()</a></code>,
+<code>"stacking.r"</code> needs the training (GWAS) sample size
+<code>TN</code>. The optional argument <code>stack.cov</code> supplies a
+covariance matrix of the external scores, used in place of the LD matrix
+of the fit to compute the stacking weights. As in <code><a href="../reference/BRIERi.html">BRIERi()</a></code>,
+near-identical external models are removed first (argument
+<code>dedup.cor</code>, 0.9 by default), and a large panel can be
+screened beforehand with <code><a href="../reference/screenExternals.html">screenExternals()</a></code>. Details are
 provided in <a href="Appendix_Multiple.html">Appendix: Integration of
 Multiple External Models</a>.</p>
 <div class="section level3">
@@ -603,20 +684,20 @@ downstream analysis.</p>
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BRIERs.html">BRIERs</a></span><span class="op">(</span></span>
 <span>  sumstats <span class="op">=</span> <span class="va">summary</span>, </span>
 <span>  XtX <span class="op">=</span> <span class="va">XtX.list</span><span class="op">$</span><span class="va">XtX</span>, </span>
-<span>  beta.external <span class="op">=</span> <span class="va">beta.external</span>, </span>
+<span>  beta.external <span class="op">=</span> <span class="va">beta.external</span>,</span>
 <span>  family <span class="op">=</span> <span class="st">"gaussian"</span>,</span>
-<span>  eta.list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  eta.list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="hyperparameters-tuning-2">5.3 Hyperparameters tuning<a class="anchor" aria-label="anchor" href="#hyperparameters-tuning-2"></a>
 </h3>
-<p>The framework involves two classes of hyperparameters: the
-regularization parameter <span class="math inline">\(\lambda\)</span>
-and the integration weights <span class="math inline">\(\{\eta_m\}_{m=1}^M\)</span>. For the
+<p>The <code>BRIER</code> framework involves two classes of
+hyperparameters: the regularization parameter <span class="math inline">\(\lambda\)</span> and the integration weights <span class="math inline">\(\{\eta_m\}_{m=1}^M\)</span>. For the
 regularization parameter <span class="math inline">\(\lambda\)</span>,
 we adopt the classic regularization path strategy implemented in package
-, and provide a data-driven sequence of <span class="math inline">\(\lambda\)</span> for each <span class="math inline">\(\eta\)</span> value.</p>
+<code>ncvreg</code> <span class="citation">(Breheny and Huang
+2011)</span>, and provide a data-driven sequence of <span class="math inline">\(\lambda\)</span> for each <span class="math inline">\(\eta\)</span> value.</p>
 <p>Tuning the integration weights <span class="math inline">\(\eta\)</span> is more challenging due to the
 heterogeneity between the target and external data sources.
 <code>BRIER</code> provides two strategies for tuning <span class="math inline">\(\eta\)</span>: grid search and Bayesian
@@ -630,16 +711,21 @@ evaluate each candidate pair of hyperparameters <span class="math inline">\((\et
 independent validation set, and information-based criteria.</p>
 <p>The function <code><a href="../reference/BRIERs.selection.html">BRIERs.selection()</a></code> can select the optimal
 hyperparameters if an independent validation set is provided. We note
-that since <code><a href="../reference/BRIERs.html">BRIERs()</a></code> generate standardized coefficient, it
-is highly recommended to standardized predictors and outcome in the
-validation and testing data set before hyperparameter tuning. Below
-displays an example of using MSPE as evaluation metric for continuous
-outcome. Additional evaluation metrics for different outcomes are
-provided in the <a href="Appendix_Distr.html">Appendix: Distribution
-Family and Evaluation Metrics</a>.</p>
+that <code><a href="../reference/BRIERs.html">BRIERs()</a></code> generates coefficients on the standardized
+scale, with no intercept, and that <code><a href="../reference/BRIERs.selection.html">BRIERs.selection()</a></code>,
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>, and <code><a href="../reference/evalMetric.html">evalMetric()</a></code> use the validation
+and testing data as given: they do not standardize them. Users should
+therefore standardize the predictors of each data set by its own means
+and standard deviations beforehand (never by those of the training set),
+and a Gaussian outcome by its own mean and standard deviation.
+<code><a href="../reference/BRIERs.selection.html">BRIERs.selection()</a></code> gives a warning when the validation data
+do not look standardized. Below displays an example of using MSPE as
+evaluation metric for continuous outcome. Additional evaluation metrics
+for different outcomes are provided in the <a href="Appendix_Distr.html">Appendix: Distribution Family and Evaluation
+Metrics</a>.</p>
 <div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">X_val</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardize_X.html">standardize_X</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">validation</span><span class="op">$</span><span class="va">X</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="va">y_val</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardize_X.html">standardize_X</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">validation</span><span class="op">$</span><span class="va">y</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
+<code class="sourceCode R"><span><span class="va">X_val</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardize_X.html">standardize_X</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">validation</span><span class="op">$</span><span class="va">X</span><span class="op">)</span><span class="op">$</span><span class="va">standardized</span></span>
+<span><span class="va">y_val</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardize_X.html">standardize_X</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">validation</span><span class="op">$</span><span class="va">y</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">standardized</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BRIERs.selection.html">BRIERs.selection</a></span><span class="op">(</span></span>
 <span>  <span class="va">fit</span>, criteria <span class="op">=</span> <span class="st">"gaussian.mspe"</span>, </span>
 <span>  X.val <span class="op">=</span> <span class="va">X_val</span>,</span>
@@ -648,20 +734,38 @@ Family and Evaluation Metrics</a>.</p>
 <span><span class="co"># Best eta: 5.995 </span></span>
 <span><span class="co"># Best lambda: 0.011 </span></span></code></pre></div>
 <p>When an independent validation set is not available, users may rely
-on information-based criteria to tune the optimal hyperparameters <span class="math inline">\((\eta, \lambda)\)</span>. We implemented
-Generalized information criteria (GIC; specified by argument
-<code>criteria = "GIC"</code>), Mallow’s <span class="math inline">\(C_p\)</span> (<span class="math inline">\(C_p\)</span>; specified by argument
-<code>criteria = "Cp"</code>), and pseudo-validation (GCV; specified by
-argument <code>criteria = "pseu.val"</code>). The required arguments of
-different tuning methods are summarized in the table below. Detailed
-formula of information criteria is summarized in <a href="Appendix_IC.html">Appendix: Information Criteria for
+on information-based criteria to tune the optimal hyperparameters <span class="math inline">\((\eta, \lambda)\)</span> from the summary
+statistics alone. <code><a href="../reference/BRIERs.selection.html">BRIERs.selection()</a></code> implements three
+information criteria of the same form,</p>
+<p><span class="math display">\[\text{IC} = \left(b^\top R \, b - 2 \,
+b^\top r\right) + \kappa \, (1 - h^2) \, \frac{df}{TN},\]</span></p>
+<p>where <span class="math inline">\(b\)</span> is the coefficient
+vector, <span class="math inline">\(R\)</span> the LD matrix, <span class="math inline">\(r\)</span> the vector of marginal correlations of
+the target cohort, and <span class="math inline">\(df\)</span> the
+number of nonzero coefficients divided by <span class="math inline">\(1
++ \sum_m \eta_m\)</span>, as in <code><a href="../reference/BRIERi.selection.html">BRIERi.selection()</a></code>. <span class="math inline">\(TN\)</span> is the training (GWAS) sample size
+(argument <code>TN</code>, required for these three criteria), and <span class="math inline">\(h^2\)</span> is the share of the outcome variance
+explained by the predictors, for example the SNP heritability (argument
+<code>h2</code>, default 0). The penalty weight is <span class="math inline">\(\kappa = 2\)</span> for the Akaike information
+criterion (<code>criteria = "AIC"</code>), <span class="math inline">\(\kappa = 2 \log(\log TN)\)</span> for the
+Hannan-Quinn information criterion (<code>criteria = "HQIC"</code>), and
+<span class="math inline">\(\kappa = \log TN\)</span> for the Bayesian
+information criterion (<code>criteria = "BIC"</code>).
+<code>"AIC"</code> is the default when <code>criteria</code> is
+omitted.</p>
+<p>Pseudo-validation (<code>criteria = "pseu.val"</code>) is also
+available. It requires the LD matrix <code>XtX</code> and the summary
+statistics <code>sumstats</code>, and it ignores <code>TN</code> and
+<code>h2</code>. Detailed formula of information criteria is summarized
+in <a href="Appendix_IC.html">Appendix: Information Criteria for
 Hyper-parameter Tuning</a>.</p>
-<p>Based on extensive simulation studies and real-data applications, we
-recommend <span class="math inline">\(Cp\)</span> or <span class="math inline">\(GIC\)</span>, as it consistently achieves better
-predictive performance.</p>
+<p>When no validation set is available we recommend <code>"HQIC"</code>:
+across our simulations and real data it stayed closest to selection on a
+validation set. <code>"AIC"</code> keeps more predictors and
+<code>"BIC"</code> fewer.</p>
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BRIERs.selection.html">BRIERs.selection</a></span><span class="op">(</span></span>
-<span>  <span class="va">fit</span>, criteria <span class="op">=</span> <span class="st">"GIC"</span>, </span>
+<span>  <span class="va">fit</span>, criteria <span class="op">=</span> <span class="st">"BIC"</span>,</span>
 <span>  TN <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span>, h2 <span class="op">=</span> <span class="fl">0.2</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co"># Best eta: 10 </span></span>
@@ -672,14 +776,14 @@ under different evaluation metrics from an independent validation set,
 or based on information-criterion values. The left panel displays the
 predictive performance (here, MSPE for a Gaussian outcome) evaluated on
 the validation set as a function of <span class="math inline">\(\eta\)</span>, while the right panel shows the
-corresponding information-criterion curve (e.g., GIC). The optimal
+corresponding information-criterion curve (e.g., BIC). The optimal
 integration weight is identified as the value of <span class="math inline">\(\eta\)</span> that minimizes (or maximizes,
 depending on the metric) the evaluation criterion.</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot.eta.html">plot.eta</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="va">out</span><span class="op">$</span><span class="va">plot</span></span></code></pre></div>
 <div style="display: flex; justify-content: space-between;">
-<p><img src="../reference/figures/line.eta_ext1_BRIERs_gaussian.mspe.png" alt="Mean squared prediction error on the validation set as a function of eta" style="width:49%;"><img src="../reference/figures/line.eta_ext1_BRIERs_GIC.png" alt="Generalized information criterion as a function of eta" style="width:49%;"></p>
+<p><img src="../reference/figures/line.eta_ext1_BRIERs_gaussian.mspe.png" alt="Mean squared prediction error on the validation set as a function of eta" style="width:49%;"><img src="../reference/figures/line.eta_ext1_BRIERs_GIC.png" alt="Bayesian information criterion as a function of eta" style="width:49%;"></p>
 </div>
 </div>
 </div>
@@ -690,11 +794,11 @@ depending on the metric) the evaluation criterion.</p>
 performance of fitted <code>BRIER</code> models. To accommodate complex
 outcomes from different distribution families, a comprehensive set of
 evaluation metrics is supported, including predictive deviance for
-general outcomes, AUC for binary outcomes, and C-index for survival
-outcomes. Additional details are provided in the <a href="Appendix_Distr.html">Appendix: Distribution Family and Evaluation
-Metrics</a>. We illustrate the usage of this plotting functions using
-fitted BRIER models from summary statistics using
-<code><a href="../reference/BRIERs.html">BRIERs()</a></code></p>
+general outcomes and AUC for binary outcomes. Additional details are
+provided in the <a href="Appendix_Distr.html">Appendix: Distribution
+Family and Evaluation Metrics</a>. We illustrate the usage of this
+plotting functions using fitted BRIER models from summary statistics
+using <code><a href="../reference/BRIERs.html">BRIERs()</a></code></p>
 <div class="section level3">
 <h3 id="sec-eval">6.1 Evaluation of <code>BRIER</code> model<a class="anchor" aria-label="anchor" href="#sec-eval"></a>
 </h3>
@@ -702,9 +806,9 @@ fitted BRIER models from summary statistics using
 performance of fitted models. For complex outcome from different
 distribution family, we provide comprehensive evaluation metrics to
 evaluate <code>BRIER</code> performance, for example, predictive
-deviance, AUC (binary outcomes), and C-index (survival outcomes).
-Additional details are provided in the <a href="Appendix_Distr.html">Appendix: Distribution Family and Evaluation
-Metrics</a>.</p>
+deviance and AUC (binary outcomes). Additional details are provided in
+the <a href="Appendix_Distr.html">Appendix: Distribution Family and
+Evaluation Metrics</a>.</p>
 <div class="section level4">
 <h4 id="visualizing-predictive-performance-as-a-function-of-integration-weight-eta">Visualizing predictive performance as a function of integration
 weight <span class="math inline">\(\eta\)</span><a class="anchor" aria-label="anchor" href="#visualizing-predictive-performance-as-a-function-of-integration-weight-eta"></a>
@@ -739,13 +843,14 @@ evaluation, outcomes often need to be adjusted for environmental or
 clinical confounders prior to assessment. In these settings, users may
 pass a <code>data.frame</code> to the <code>covar.data</code> argument
 containing the testing-set phenotype together with relevant covariates,
-and specify the trait and confounder column names. The
-<code>standardize.data</code> option controls whether the phenotype is
-standardized after confounder adjustment. To further reduce variability
-in performance estimates introduced by sampling, <code>plot.eta</code>
-supports bootstrap resampling, which yields more stable estimates of
-predictive accuracy and a corresponding uncertainty band around the
-<span class="math inline">\(\eta\)</span>-curve.</p>
+and specify the trait and confounder column names. With
+<code>standardize.data = TRUE</code>, the predictors <code>X</code> and,
+for a Gaussian outcome, the phenotype (after confounder adjustment) are
+standardized within each evaluated subset, by the moments of that
+subset. To further reduce variability in performance estimates
+introduced by sampling, <code>plot.eta</code> supports bootstrap
+resampling, which yields more stable estimates of predictive accuracy
+and a corresponding uncertainty band around the <span class="math inline">\(\eta\)</span>-curve.</p>
 <p>Taken together, the <span class="math inline">\(\eta\)</span>-curve
 clarifies how varying degrees of external information transfer affect
 predictive performance on the target population. It provides a visual
@@ -776,11 +881,12 @@ the target and external data is low.</p>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BRIERs.html">BRIERs</a></span><span class="op">(</span></span>
 <span>  sumstats <span class="op">=</span> <span class="va">summary</span>, </span>
 <span>  XtX <span class="op">=</span> <span class="va">XtX.list</span><span class="op">$</span><span class="va">XtX</span>, </span>
-<span>  beta.external <span class="op">=</span> <span class="va">beta.external</span>, </span>
-<span>  eta.list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  beta.external <span class="op">=</span> <span class="va">beta.external</span>,</span>
+<span>  family <span class="op">=</span> <span class="st">"gaussian"</span>,</span>
+<span>  eta.list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">X_val</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardize_X.html">standardize_X</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">validation</span><span class="op">$</span><span class="va">X</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="va">y_val</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardize_X.html">standardize_X</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">validation</span><span class="op">$</span><span class="va">y</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
+<span><span class="va">X_val</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardize_X.html">standardize_X</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">validation</span><span class="op">$</span><span class="va">X</span><span class="op">)</span><span class="op">$</span><span class="va">standardized</span></span>
+<span><span class="va">y_val</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardize_X.html">standardize_X</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">validation</span><span class="op">$</span><span class="va">y</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">standardized</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BRIERs.selection.html">BRIERs.selection</a></span><span class="op">(</span></span>
 <span>  <span class="va">fit</span>, criteria <span class="op">=</span> <span class="st">"gaussian.mspe"</span>, </span>
 <span>  X.val <span class="op">=</span> <span class="va">X_val</span>,</span>
@@ -833,11 +939,12 @@ the target and external data is high.</p>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BRIERs.html">BRIERs</a></span><span class="op">(</span></span>
 <span>  sumstats <span class="op">=</span> <span class="va">summary</span>, </span>
 <span>  XtX <span class="op">=</span> <span class="va">XtX.list</span><span class="op">$</span><span class="va">XtX</span>, </span>
-<span>  beta.external <span class="op">=</span> <span class="va">beta.external</span>, </span>
-<span>  eta.list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  beta.external <span class="op">=</span> <span class="va">beta.external</span>,</span>
+<span>  family <span class="op">=</span> <span class="st">"gaussian"</span>,</span>
+<span>  eta.list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">X_val</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardize_X.html">standardize_X</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">validation</span><span class="op">$</span><span class="va">X</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="va">y_val</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardize_X.html">standardize_X</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">validation</span><span class="op">$</span><span class="va">y</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
+<span><span class="va">X_val</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardize_X.html">standardize_X</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">validation</span><span class="op">$</span><span class="va">X</span><span class="op">)</span><span class="op">$</span><span class="va">standardized</span></span>
+<span><span class="va">y_val</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardize_X.html">standardize_X</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">validation</span><span class="op">$</span><span class="va">y</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">standardized</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BRIERs.selection.html">BRIERs.selection</a></span><span class="op">(</span></span>
 <span>  <span class="va">fit</span>, criteria <span class="op">=</span> <span class="st">"gaussian.mspe"</span>, </span>
 <span>  X.val <span class="op">=</span> <span class="va">X_val</span>,</span>
@@ -877,8 +984,8 @@ object, so it is predicted and evaluated like the integrated model.
 Comparing the two on the testing set shows what borrowing from the
 external information added.</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">X_test</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardize_X.html">standardize_X</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">testing</span><span class="op">$</span><span class="va">X</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="va">y_test</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardize_X.html">standardize_X</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">testing</span><span class="op">$</span><span class="va">y</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
+<code class="sourceCode R"><span><span class="va">X_test</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardize_X.html">standardize_X</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">testing</span><span class="op">$</span><span class="va">X</span><span class="op">)</span><span class="op">$</span><span class="va">standardized</span></span>
+<span><span class="va">y_test</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardize_X.html">standardize_X</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">testing</span><span class="op">$</span><span class="va">y</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">standardized</span></span>
 <span><span class="va">target.only</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/subsetEta.html">subsetEta</a></span><span class="op">(</span><span class="va">fit</span>, eta <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/evalMetric.html">evalMetric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">target.only</span>, <span class="va">X_test</span><span class="op">)</span>, <span class="va">y_test</span>, <span class="st">"gaussian.rsq"</span><span class="op">)</span>   <span class="co"># target-only</span></span>
 <span><span class="fu"><a href="../reference/evalMetric.html">evalMetric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">X_test</span><span class="op">)</span>, <span class="va">y_test</span>, <span class="st">"gaussian.rsq"</span><span class="op">)</span>           <span class="co"># integrated BRIER</span></span></code></pre></div>
@@ -982,39 +1089,41 @@ predictors.</p>
 predictors</div>
 </div>
 </div>
-<div class="section level3">
-<h3 id="sec-prs_strat">6.3 PRS stratification<a class="anchor" aria-label="anchor" href="#sec-prs_strat"></a>
-</h3>
-<p>The <code>plot.strat</code> function visualizes the discriminative
-power of each fitted model by stratifying testing-set samples according
-to predicted risk and comparing their observed outcome distributions.
-Specifically, samples are partitioned into a high-risk group and a
-low-risk group based on user-specified upper and lower percentile
-cut-offs (e.g., the top 40% and bottom 40%) of the predicted values from
-the target-only model, the external-only model, and the integrated
-<code>BRIER</code> model. The resulting density plots overlay the
-observed outcome distributions of the two strata for each model,
-providing a direct visual comparison of how well each model separates
-samples with different underlying outcomes. To quantify this separation,
-the difference between the median observed outcomes of the upper and
-lower strata is reported in the panel title; larger values indicate
-stronger discrimination.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu">plot.strat</span><span class="op">(</span>  </span>
-<span>  <span class="va">fit</span>, </span>
-<span>  lower <span class="op">=</span> <span class="fl">0.4</span>, upper <span class="op">=</span> <span class="fl">0.4</span>,</span>
-<span>  X <span class="op">=</span> <span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">validation</span><span class="op">$</span><span class="va">X</span>, covar.data <span class="op">=</span> <span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">validation</span><span class="op">$</span><span class="va">y</span>, </span>
-<span>  standardize.data <span class="op">=</span> <span class="cn">TRUE</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="va">out</span><span class="op">$</span><span class="va">plot</span></span></code></pre></div>
-<div class="float">
-<img src="../reference/figures/density_testing_stratification.png" style="width:50.0%" alt="Density plot of testing-set outcome distributions stratified by prediction percentile for BRIER models"><div class="figcaption">Density plot of testing-set outcome
-distributions stratified by prediction percentile for BRIER models</div>
 </div>
+<div class="section level2">
+<h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+</h2>
+<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="ref-Breheny2011_ncvreg" class="csl-entry">
+Breheny, Patrick, and Jian Huang. 2011. <span>“Coordinate Descent
+Algorithms for Nonconvex Penalized Regression, with Applications to
+Biological Feature Selection.”</span> <em>Annals of Applied
+Statistics</em> 5 (1): 232–53. <a href="https://doi.org/10.1214/10-AOAS388" class="external-link">https://doi.org/10.1214/10-AOAS388</a>.
 </div>
-<div class="section level3">
-<h3 id="sec-TWAS">6.4 Performing TWAS on trait of interest<a class="anchor" aria-label="anchor" href="#sec-TWAS"></a>
-</h3>
+<div id="ref-li2024_drugresponse" class="csl-entry">
+Li, Pengyong, Zhengxiang Jiang, Tianxiao Liu, Xinyu Liu, Hui Qiao, and
+Xiaojun Yao. 2024. <span>“Improving Drug Response Prediction via
+Integrating Gene Relationships with Deep Learning.”</span> <em>Briefings
+in Bioinformatics</em> 25 (3): bbae153. <a href="https://doi.org/10.1093/bib/bbae153" class="external-link">https://doi.org/10.1093/bib/bbae153</a>.
+</div>
+<div id="ref-li2022_bright" class="csl-entry">
+<span class="nocase">Li, Qinmengge, Matthew T Patrick, Haihan Zhang, et
+al.</span> 2022. <span>“Bregman Divergence-Based Data Integration with
+Application to Polygenic Risk Score (<span>PRS</span>) Heterogeneity
+Adjustment.”</span> <em>arXiv Preprint arXiv:2210.06025</em>.
+</div>
+<div id="ref-wang2023_coxkl" class="csl-entry">
+Wang, Di, Wen Ye, Ji Zhu, et al. 2023. <em>Incorporating External Risk
+Information with the <span>C</span>ox Model Under Population
+Heterogeneity: Applications to Trans-Ancestry Polygenic Hazard
+Scores</em>. arXiv preprint arXiv:2302.11123.
+</div>
+<div id="ref-zhang2022_summit" class="csl-entry">
+Zhang, Zichen, Ye Eun Bae, Jonathan R. Bradley, Lang Wu, and Chong Wu.
+2022. <span>“SUMMIT: An Integrative Approach for Better Transcriptomic
+Data Imputation Improves Causal Gene Identification.”</span> <em>Nature
+Communications</em> 13: 6336. <a href="https://doi.org/10.1038/s41467-022-34016-y" class="external-link">https://doi.org/10.1038/s41467-022-34016-y</a>.
+</div>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

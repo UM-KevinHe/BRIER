@@ -19,7 +19,7 @@ and external cohorts."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -70,20 +70,24 @@ and external cohorts.</p>
     <div class="section level2">
     <h2 id="format">Format<a class="anchor" aria-label="anchor" href="#format"></a></h2>
     <p>A list named <code>Data_BRIERfull</code> with four components:</p><dl><dt>target</dt>
-<dd><p>Target cohort. Contains training, validation, and testing data.
+<dd><p>Target cohort. A list with the splits <code>train</code>, <code>validation</code> and
+<code>testing</code>, and the element <code>cohort_name</code> (<code>"target"</code>).
 The training sample size is 150, and the validation and testing sample
 sizes are both 150.</p></dd>
 
 <dt>external1</dt>
-<dd><p>First external cohort. Contains training and validation data.
+<dd><p>First external cohort. A list with the splits <code>train</code> and <code>validation</code>,
+and the element <code>cohort_name</code> (<code>"external1"</code>).
 The training sample size is 300, and the validation sample size is 150.</p></dd>
 
 <dt>external2</dt>
-<dd><p>Second external cohort. Contains training and validation data.
+<dd><p>Second external cohort. A list with the splits <code>train</code> and <code>validation</code>,
+and the element <code>cohort_name</code> (<code>"external2"</code>).
 The training sample size is 300, and the validation sample size is 150.</p></dd>
 
 <dt>external3</dt>
-<dd><p>Third external cohort. Contains training and validation data.
+<dd><p>Third external cohort. A list with the splits <code>train</code> and <code>validation</code>,
+and the element <code>cohort_name</code> (<code>"external3"</code>).
 The training sample size is 300, and the validation sample size is 150.</p></dd>
 
 
@@ -109,8 +113,10 @@ The training sample size is 300, and the validation sample size is 150.</p></dd>
 <dd><p>Target proportion of variance explained by the linear predictor; set to <code>0.2</code>.</p></dd>
 
 <dt>sumstats</dt>
-<dd><p>Marginal summary statistics for the training split, including correlation,
-test statistic, degrees of freedom, p-value, and sample size for each predictor.</p></dd>
+<dd><p>Marginal summary statistics, in the <code>train</code> split only: a data frame
+with one row per predictor and the columns <code>variable</code>, <code>corr</code>
+(correlation), <code>stats</code> (test statistic), <code>df</code> (degrees of freedom),
+<code>pval</code> (p-value) and <code>n</code> (sample size).</p></dd>
 
 
 </dl><p>The true coefficient values are:</p><dl><dt>target</dt>

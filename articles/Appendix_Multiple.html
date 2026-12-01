@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -101,7 +101,7 @@ particularly for tissues with limited sample size. Naively integrating
 each external model with its own integration weight, however, leads to a
 hyperparameter space that grows exponentially in the number of external
 sources, making joint tuning computationally prohibitive.</p>
-<p>To address this, <code>BRIER</code> provides four strategies for
+<p>To address this, <code>BRIER</code> provides five strategies for
 integrating multiple external models, controlled by the
 <code>multi.method</code> argument:</p>
 <ul>
@@ -112,10 +112,12 @@ but the hyperparameter space grows multiplicatively with the number of
 external sources, so it is only computationally practical when the
 number of external models is small (typically <span class="math inline">\(M \leq 3\)</span>).</li>
 <li>
-<code>"PCA"</code>: the external coefficient matrix is collapsed
-onto its leading principal direction, and that single combined model is
-integrated with the target. This reduces the multidimensional penalty
-space to a one-dimensional one and reduces tuning cost.</li>
+<code>"PCA"</code>: the external coefficient vectors are combined
+into one model, with weights given by the absolute loadings of the first
+principal component of their cosine similarity matrix, and that single
+combined model is integrated with the target. This reduces the
+multidimensional penalty space to a one-dimensional one and reduces
+tuning cost.</li>
 <li>
 <code>"stacking"</code>: the external models are first combined into
 a single ensemble model using stacking weights estimated from the target
@@ -128,6 +130,14 @@ borrowing across sources.</li>
 subject to the stacking weights being non-negative and summing to one.
 The ensemble is then a convex combination of the supplied models. See
 Section 3.4.</li>
+<li>
+<code>"stacking.r"</code>: ridge stacking. The stacking weights are
+shrunk by a ridge penalty (towards zero; towards equal weights for a
+binary or count outcome in <code><a href="../reference/BRIERi.html">BRIERi()</a></code>) that is set by
+empirical Bayes from the target data, with no tuning. It is intended for
+a large panel. In <code><a href="../reference/BRIERs.html">BRIERs()</a></code> it needs the training sample
+size <code>TN</code>; in <code><a href="../reference/BRIERi.html">BRIERi()</a></code> it is available for
+Gaussian outcomes only. See Section 3.5.</li>
 </ul>
 <p>Based on extensive simulation studies and real-data analyses, we
 recommend the <code>"stacking"</code> strategy as a default. It
@@ -137,7 +147,7 @@ separate integration weight for each external model) while substantially
 reducing computational burden. When the external models are published
 scores reported on a common scale, and a weight outside <span class="math inline">\([0, 1]\)</span> would therefore not be
 interpretable, <code>"stacking.c"</code> is worth comparing against it.
-Methodological details for all four strategies are provided in the <a href="Appendix_Model.html">Appendix: Model Details</a>.</p>
+Methodological details for all five strategies are provided in the <a href="Appendix_Model.html">Appendix: Model Details</a>.</p>
 <p>In this vignette, we use <code><a href="../reference/BRIERs.html">BRIERs()</a></code> (summary-level data)
 as an illustrative example. The same workflow applies to
 <code><a href="../reference/BRIERi.html">BRIERi()</a></code> (individual-level target data with pre-trained
@@ -210,6 +220,19 @@ heterogeneity with the target data. In contrast, external model 3
 heterogeneity. Based on this diagnostic, users may reasonably exclude
 the third external model from the joint integration and proceed with
 only the first two.</p>
+<p>For a larger panel, the function <code><a href="../reference/screenExternals.html">screenExternals()</a></code>
+automates this step. It removes degenerate models, applies one screen,
+ranks the models that pass, and de-duplicates them in rank order
+(<code>dedup.cor</code>). The screen is cross-validated against the
+target-only model when a validation split is supplied (<code>fit</code>,
+<code>X.val</code>, <code>y.val</code>), and validation-free, from the
+summary statistics and the LD alone, when <code>corr</code>,
+<code>XtX</code> and <code>n</code> are supplied. The argument
+<code>seed</code> fixes the fold assignment, <code>standardize</code>
+says whether the folds are standardized for a <code><a href="../reference/BRIERi.html">BRIERi()</a></code> fit,
+<code>min.pass</code> falls back to the whole panel when too few models
+pass, and <code>top.k</code> keeps only the best K. See
+<code><a href="../reference/screenExternals.html">?screenExternals</a></code> for details.</p>
 <div style="display: flex; justify-content: space-between;">
 <p><img src="../reference/figures/line.eta.mspe_ext1_BRIERs_test.png" alt="Mean squared prediction error as a function of eta for external model 1 (low heterogeneity)" style="width:32%;"><img src="../reference/figures/line.eta.mspe_ext2_BRIERs_test.png" alt="Mean squared prediction error as a function of eta for external model 2 (medium heterogeneity)" style="width:32%;"><img src="../reference/figures/line.eta.mspe_ext3_BRIERs_test.png" alt="Mean squared prediction error as a function of eta for external model 3 (high heterogeneity)" style="width:32%;"></p>
 </div>
@@ -270,10 +293,29 @@ now a matrix and the aggregation strategy is specified through
 <span><span class="op">)</span></span></code></pre></div>
 <p>To use a different aggregation strategy, simply replace
 <code>multi.method</code> with <code>"PCA"</code>,
-<code>"stacking.c"</code>, or <code>"ind"</code>. We note that
-<code>multi.method = "ind"</code> introduces one integration weight per
-external model, so the candidate set passed to <code>eta.list</code>
-should be specified as a list of vectors of length <span class="math inline">\(M\)</span> rather than a single vector. See the <a href="LINK">Methods Appendix</a> for additional details.</p>
+<code>"stacking.c"</code>, <code>"stacking.r"</code>, or
+<code>"ind"</code>. We note that <code>multi.method = "ind"</code>
+introduces one integration weight per external model, so the candidate
+set passed to <code>eta.list</code> should be specified as a list of
+<span class="math inline">\(M\)</span> numeric vectors, one per external
+model, rather than a single vector. A single vector is replicated for
+every external model, with a warning. See the <a href="Appendix_Model.html">Appendix: Model Details</a> for additional
+details.</p>
+<p>By default the stacking weights of <code><a href="../reference/BRIERs.html">BRIERs()</a></code> are computed
+from <span class="math inline">\(B^\top X^\top X B\)</span>, formed with
+the LD matrix <code>XtX</code>, and from <span class="math inline">\(B^\top X^\top y\)</span>. The optional argument
+<code>stack.cov</code> supplies an <span class="math inline">\(M \times
+M\)</span> covariance matrix of the external scores (the covariance of
+<span class="math inline">\(XB\)</span> on standardized genotypes),
+which is then used in place of <span class="math inline">\(B^\top X^\top
+X B\)</span> by <code>"stacking"</code>, <code>"stacking.c"</code> and
+<code>"stacking.r"</code>. Supply it when a better estimate than the
+block LD is available, for example from individual-level genotypes of
+the training sample. Its rows and columns follow the columns of
+<code>beta.external</code> as supplied, and models removed by
+de-duplication (Section 3.3) are removed from it too. For
+<code>"ind"</code> and <code>"PCA"</code> it is ignored, with a
+warning.</p>
 </div>
 <div class="section level3">
 <h3 id="redundant-external-models-are-removed-first">3.3 Redundant external models are removed first<a class="anchor" aria-label="anchor" href="#redundant-external-models-are-removed-first"></a>
@@ -321,7 +363,7 @@ reproduce the behaviour of earlier versions.</p>
 <h3 id="constraining-the-stacking-weights-multi-method-stacking-c">3.4 Constraining the stacking weights:
 <code>multi.method = "stacking.c"</code><a class="anchor" aria-label="anchor" href="#constraining-the-stacking-weights-multi-method-stacking-c"></a>
 </h3>
-<p>The stacking weights of Section 3.3 are unconstrained. They are
+<p>The stacking weights of Section 3.2 are unconstrained. They are
 whatever minimises the stacking criterion, which means a weight may be
 negative, and the weights need not sum to one. That is the right default
 when the external models are on arbitrary scales, because the weights
@@ -343,8 +385,7 @@ one:</p>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit</span><span class="op">$</span><span class="va">stack</span><span class="op">$</span><span class="va">weights</span>      <span class="co"># the constrained weights, summing to one</span></span>
-<span><span class="va">fit</span><span class="op">$</span><span class="va">stack</span><span class="op">$</span><span class="va">kkt</span>          <span class="co"># the KKT residual certifying the solution</span></span>
-<span><span class="va">fit</span><span class="op">$</span><span class="va">stack</span><span class="op">$</span><span class="va">n_dropped</span>    <span class="co"># directions truncated in the unconstrained comparison</span></span></code></pre></div>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">stack</span><span class="op">$</span><span class="va">kkt</span>          <span class="co"># the KKT residual certifying the solution</span></span></code></pre></div>
 <p>Three consequences are worth stating plainly.</p>
 <p>The combined model <strong>cannot leave the range of the models it
 combines</strong>, so a prediction from the ensemble is always a
@@ -371,38 +412,99 @@ for all three families. The weights are fit on the response scale,
 against the Gaussian, binomial and Poisson log-likelihoods respectively,
 so <code>"stacking.c"</code> means the same thing whichever outcome is
 being modelled.</p>
-<div class="section level4">
-<h4 id="a-note-on-conditioning">A note on conditioning<a class="anchor" aria-label="anchor" href="#a-note-on-conditioning"></a>
-</h4>
-<p>Both stacking methods solve a system built from <span class="math inline">\(B^\top X^\top X B\)</span> (summary level) or
-<span class="math inline">\(Y^\top Y\)</span> (individual level).
-Forming that product squares the condition number of the panel, and a
-panel of published scores for one trait is routinely near-collinear even
-after the de-duplication of Section 3.3. The solve therefore rescales
-the matrix to unit diagonal before decomposing it and truncates
-directions below a relative tolerance, rather than calling
+</div>
+<div class="section level3">
+<h3 id="ridge-stacking-multi-method-stacking-r">3.5 Ridge stacking: <code>multi.method = "stacking.r"</code><a class="anchor" aria-label="anchor" href="#ridge-stacking-multi-method-stacking-r"></a>
+</h3>
+<p><code>multi.method = "stacking.r"</code> shrinks the stacking weights
+towards zero by a ridge penalty. It is intended for a large panel. The
+penalty is not tuned and needs no validation data: it is set by
+empirical Bayes, as the value that maximizes the marginal likelihood of
+the stacking regression. The ridge is applied after the stacking matrix
+is rescaled to unit diagonal, so the penalty does not depend on the
+scale of each external model. The weights are unconstrained: they may be
+negative and need not sum to one. The formulas are given in the <a href="Appendix_Model.html">Appendix: Model Details</a>.</p>
+<p><code><a href="../reference/BRIERs.html">BRIERs()</a></code> needs the training (GWAS) sample size
+<code>TN</code> for this method and stops without it:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BRIERs.html">BRIERs</a></span><span class="op">(</span></span>
+<span>  sumstats <span class="op">=</span> <span class="va">summary</span>,</span>
+<span>  XtX <span class="op">=</span> <span class="va">XtX.list</span><span class="op">$</span><span class="va">XtX</span>,</span>
+<span>  beta.external <span class="op">=</span> <span class="va">beta.external</span>,</span>
+<span>  eta.list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  multi.method <span class="op">=</span> <span class="st">"stacking.r"</span>,</span>
+<span>  TN <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">summary</span><span class="op">$</span><span class="va">n</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">stack</span><span class="op">$</span><span class="va">weights</span>      <span class="co"># the ridge stacking weights</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">stack</span><span class="op">$</span><span class="va">penalty</span>      <span class="co"># the empirical Bayes penalty</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">stack</span><span class="op">$</span><span class="va">df</span>           <span class="co"># the effective number of external models</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">stack</span><span class="op">$</span><span class="va">ridge</span>        <span class="co"># TRUE for ridge stacking</span></span></code></pre></div>
+<p>A warning is given when the penalty sits at the upper end of its
+search range, which means that the stacked external model is shrunk to
+almost zero.</p>
+<p>In <code><a href="../reference/BRIERi.html">BRIERi()</a></code>, <code>"stacking.r"</code> is available for
+all three families. For a binary or count outcome the weights are shrunk
+towards equal weights (the average of the external predictions) rather
+than towards zero, because an all-zero weight vector is not a valid
+probability or rate; the penalty is set by empirical Bayes through a
+Laplace approximation. The report then also carries
+<code>fit$stack$target</code>, the equal weights.</p>
+</div>
+<div class="section level3">
+<h3 id="a-note-on-conditioning">3.6 A note on conditioning<a class="anchor" aria-label="anchor" href="#a-note-on-conditioning"></a>
+</h3>
+<p><code>"stacking"</code> and <code>"stacking.r"</code> solve a system
+built from <span class="math inline">\(B^\top X^\top X B\)</span>
+(summary level, or <code>stack.cov</code> when it is supplied) or <span class="math inline">\(Y^\top Y\)</span> (individual level, Gaussian
+outcome). Forming that product squares the condition number of the
+panel, and a panel of published scores for one trait is routinely
+near-collinear even after the de-duplication of Section 3.3. The solve
+therefore rescales the matrix to unit diagonal before decomposing it and
+truncates directions below a relative tolerance, rather than calling
 <code><a href="https://rdrr.io/r/base/solve.html" class="external-link">solve()</a></code> on the raw normal equations, which can return
 weights of enormous magnitude without raising an error. What it did is
 reported:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit</span><span class="op">$</span><span class="va">stack</span><span class="op">$</span><span class="va">rcond_raw</span>             <span class="co"># conditioning of the raw system</span></span>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BRIERs.html">BRIERs</a></span><span class="op">(</span></span>
+<span>  sumstats <span class="op">=</span> <span class="va">summary</span>,</span>
+<span>  XtX <span class="op">=</span> <span class="va">XtX.list</span><span class="op">$</span><span class="va">XtX</span>,</span>
+<span>  beta.external <span class="op">=</span> <span class="va">beta.external</span>,</span>
+<span>  eta.list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  multi.method <span class="op">=</span> <span class="st">"stacking"</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">stack</span><span class="op">$</span><span class="va">rcond_raw</span>             <span class="co"># conditioning of the raw system</span></span>
 <span><span class="va">fit</span><span class="op">$</span><span class="va">stack</span><span class="op">$</span><span class="va">rcond_equilibrated</span>    <span class="co"># after rescaling to unit diagonal</span></span>
 <span><span class="va">fit</span><span class="op">$</span><span class="va">stack</span><span class="op">$</span><span class="va">n_dropped</span>             <span class="co"># directions below the relative tolerance</span></span></code></pre></div>
 <p>A <code>n_dropped</code> above zero means the panel did not have full
 rank at working precision. That is a statement about the panel, not
-about the fit: it is worth returning to the screening step rather than
-reading the weights as if all of the models had contributed.</p>
-</div>
+about the fit: it is worth returning to the screening step of Section 2
+rather than reading the weights as if all of the models had
+contributed.</p>
+<p><code>"stacking.c"</code> does not truncate any direction. In
+<code><a href="../reference/BRIERs.html">BRIERs()</a></code>, and for a Gaussian outcome in
+<code><a href="../reference/BRIERi.html">BRIERi()</a></code>, the constrained problem is quadratic and is
+solved exactly by quadratic programming, after the matrix is rescaled to
+unit diagonal. For binary and count outcomes in <code><a href="../reference/BRIERi.html">BRIERi()</a></code> it
+is solved by projected gradient. In every case
+<code>fit$stack$kkt</code> reports the KKT residual of the returned
+weights, and a warning is given when the residual shows that the solve
+did not converge. For binary and count outcomes, <code>"stacking"</code>
+in <code><a href="../reference/BRIERi.html">BRIERi()</a></code> fits the weights with <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optim()</a></code> and
+involves no such matrix; <code>fit$stack$convergence</code> then holds
+the convergence code.</p>
 </div>
 <div class="section level3">
-<h3 id="hyperparameter-tuning">3.5 Hyperparameter tuning<a class="anchor" aria-label="anchor" href="#hyperparameter-tuning"></a>
+<h3 id="hyperparameter-tuning">3.7 Hyperparameter tuning<a class="anchor" aria-label="anchor" href="#hyperparameter-tuning"></a>
 </h3>
 <p>Hyperparameter tuning for <code>BRIERs</code> with multiple external
 models is performed using the same <code><a href="../reference/BRIERs.selection.html">BRIERs.selection()</a></code>
 interface as in the single-external-model case. Both an independent
-validation set and information-based criteria (<code>Cp</code>,
-<code>GIC</code>, <code>pseu.val</code>) are supported.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+validation set and information-based criteria (<code>"AIC"</code>,
+<code>"HQIC"</code>, <code>"BIC"</code>, <code>"pseu.val"</code>) are
+supported.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">X_val</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardize_X.html">standardize_X</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">validation</span><span class="op">$</span><span class="va">X</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="va">y_val</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardize_X.html">standardize_X</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">target</span><span class="op">$</span><span class="va">validation</span><span class="op">$</span><span class="va">y</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
 <span></span>
@@ -423,7 +525,7 @@ evaluation tools described in <a href="BRIER.html#sec-downstream">Section 6 of t
 be applied without modification. Below, we illustrate
 <code>plot.eta</code> and <code>plot.box</code> evaluated on an
 independent testing set:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co">## Predictive performance as a function of eta on the testing set</span></span>
 <span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot.eta.html">plot.eta</a></span><span class="op">(</span></span>
 <span>  <span class="va">fit</span>,</span>
@@ -476,6 +578,9 @@ addition to validation-set and information-criterion-based tuning.</li>
 <p>De-duplication and <code>multi.method = "stacking.c"</code> behave
 identically in <code><a href="../reference/BRIERi.html">BRIERi()</a></code>, <code><a href="../reference/BRIERi.cv.html">BRIERi.cv()</a></code>, and the
 Bayesian-optimization entry points <code><a href="../reference/BRIERi.bopt.html">BRIERi.bopt()</a></code> and
+<code><a href="../reference/BRIERs.bopt.html">BRIERs.bopt()</a></code>. <code>multi.method = "stacking.r"</code> is
+offered by the same functions, for all three families on the
+<code>BRIERi</code> side and with <code>TN</code> in
 <code><a href="../reference/BRIERs.bopt.html">BRIERs.bopt()</a></code>. The only difference is the intercept row:
 <code><a href="../reference/BRIERi.html">BRIERi()</a></code> expects <code>beta.external</code> to be <span class="math inline">\((p+1) \times M\)</span>, and both steps hold that
 row out of the computation and carry it along with its column, so the
@@ -486,7 +591,7 @@ surviving models when a duplicate is dropped.</p>
 <p>See <a href="BRIER.html#sec-BRIERi">Section 4 of the main
 vignette</a> for the single-external-model <code>BRIERi</code> workflow;
 the multi-external-model extension follows the same pattern as Sections
-3–4 of this appendix.</p>
+3 and 4 of this appendix.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

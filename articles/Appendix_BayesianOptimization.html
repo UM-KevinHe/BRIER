@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -189,9 +189,13 @@ Bayesian optimization setup.</li>
 <span class="math inline">\(\eta\)</span> values are stored in
 <code>eta.grid</code> sorted ascending, with <code>res</code> aligned
 row by row, so <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>,
-<code><a href="../reference/plot.eta.html">plot.eta()</a></code>, <code><a href="../reference/plot.box.html">plot.box()</a></code> and
-<code><a href="../reference/plot.importance.html">plot.importance()</a></code> all work on the result without
-modification.</p>
+<code><a href="../reference/plot.eta.html">plot.eta()</a></code> and <code><a href="../reference/plot.importance.html">plot.importance()</a></code> all work on
+the result without modification. <code><a href="../reference/plot.box.html">plot.box()</a></code> needs <span class="math inline">\(\eta = 0\)</span> among the evaluated points for
+its target-only baseline, which a random initial design does not
+provide, so pass it in <code>init.grid</code> (Section 7).
+<code><a href="../reference/plot.box.html">plot.box()</a></code> applies to <code><a href="../reference/BRIERi.bopt.html">BRIERi.bopt()</a></code> and
+<code><a href="../reference/BRIERs.bopt.html">BRIERs.bopt()</a></code> results, not to <code><a href="../reference/BRIERfull.bopt.html">BRIERfull.bopt()</a></code>
+results.</p>
 </div>
 <div class="section level2">
 <h2 id="individual-level-target-data">3. Individual-level target data<a class="anchor" aria-label="anchor" href="#individual-level-target-data"></a>
@@ -236,7 +240,10 @@ modification.</p>
 <span><span class="fu"><a href="../reference/plot.eta.html">plot.eta</a></span><span class="op">(</span><span class="va">fit_bopt</span><span class="op">)</span></span></code></pre></div>
 <p>When no validation set is available, supply an information criterion
 instead and omit <code>X.val</code> and <code>y.val</code> entirely. For
-<code>BRIERi</code> the recommended default is <code>"Cp"</code>:</p>
+<code><a href="../reference/BRIERi.bopt.html">BRIERi.bopt()</a></code> these are <code>"AIC"</code>,
+<code>"HQIC"</code>, <code>"BIC"</code> and <code>"gcv"</code>, and
+<code>"gcv"</code> is used when <code>criteria</code> is omitted. The
+call below uses <code>"AIC"</code>:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_bopt_ic</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BRIERi.bopt.html">BRIERi.bopt</a></span><span class="op">(</span></span>
 <span>  X <span class="op">=</span> <span class="va">X</span>,</span>
@@ -244,11 +251,16 @@ instead and omit <code>X.val</code> and <code>y.val</code> entirely. For
 <span>  family <span class="op">=</span> <span class="st">"gaussian"</span>,</span>
 <span>  beta.external <span class="op">=</span> <span class="va">data</span><span class="op">$</span><span class="va">beta.external</span>,</span>
 <span>  multi.method <span class="op">=</span> <span class="st">"stacking"</span>,</span>
-<span>  criteria <span class="op">=</span> <span class="st">"Cp"</span>,</span>
+<span>  criteria <span class="op">=</span> <span class="st">"AIC"</span>,</span>
 <span>  bounds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eta_1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  init.points <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  n.iter <span class="op">=</span> <span class="fl">15</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+<p>When no validation set is available we recommend <code>"HQIC"</code>:
+across our simulations and real data it stayed closest to selection on a
+validation set. <code>"AIC"</code> keeps more predictors and
+<code>"BIC"</code> fewer. The formulas are given in the <a href="Appendix_IC.html">Appendix: Information Criteria for
+Hyper-parameter Tuning</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="summary-level-target-data">4. Summary-level target data<a class="anchor" aria-label="anchor" href="#summary-level-target-data"></a>
@@ -259,10 +271,12 @@ instead and omit <code>X.val</code> and <code>y.val</code> entirely. For
 <p>The standardization rule of the summary module carries over
 unchanged. <code>BRIERs</code> returns coefficients on the standardized
 predictor scale and standardizes nothing internally, so any validation
-data passed to <code><a href="../reference/BRIERs.bopt.html">BRIERs.bopt()</a></code> must already be standardized.
-The response is standardized only for <code>family = "gaussian"</code>;
-for <code>"binomial"</code> and <code>"poisson"</code> it stays on its
-natural scale.</p>
+data passed to <code><a href="../reference/BRIERs.bopt.html">BRIERs.bopt()</a></code> must already be standardized,
+by its own moments and never by the training moments. The response is
+standardized only for <code>family = "gaussian"</code>; for
+<code>"binomial"</code> and <code>"poisson"</code> it stays on its
+natural scale. <code><a href="../reference/BRIERs.bopt.html">BRIERs.bopt()</a></code> warns when the validation data
+look unstandardized.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"Data_BRIERs"</span><span class="op">)</span></span>
 <span><span class="va">data</span> <span class="op">&lt;-</span> <span class="va">Data_BRIERs</span></span>
@@ -291,22 +305,29 @@ natural scale.</p>
 <span>  init.points <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  n.iter <span class="op">=</span> <span class="fl">15</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>The summary-level information criteria are available in the same way,
+<p>The summary-level information criteria (<code>"AIC"</code>,
+<code>"HQIC"</code>, <code>"BIC"</code>) are available in the same way,
 and need the training sample size <code>TN</code> and, if it can be
 estimated, the SNP heritability <code>h2</code>:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_bopt_gic</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BRIERs.bopt.html">BRIERs.bopt</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">fit_bopt_bic</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BRIERs.bopt.html">BRIERs.bopt</a></span><span class="op">(</span></span>
 <span>  sumstats <span class="op">=</span> <span class="va">summary</span>,</span>
 <span>  XtX <span class="op">=</span> <span class="va">ld</span><span class="op">$</span><span class="va">XtX</span>,</span>
 <span>  family <span class="op">=</span> <span class="st">"gaussian"</span>,</span>
 <span>  beta.external <span class="op">=</span> <span class="va">beta.external</span>,</span>
-<span>  criteria <span class="op">=</span> <span class="st">"GIC"</span>,</span>
+<span>  multi.method <span class="op">=</span> <span class="st">"stacking"</span>,</span>
+<span>  criteria <span class="op">=</span> <span class="st">"BIC"</span>,</span>
 <span>  TN <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">summary</span><span class="op">$</span><span class="va">n</span><span class="op">)</span>,</span>
 <span>  h2 <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  bounds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>eta_1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  init.points <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  n.iter <span class="op">=</span> <span class="fl">15</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+<p>For <code>criteria = "pseu.val"</code>, the arguments
+<code>XtX.val</code> and <code>sumstats.val</code> supply the LD matrix
+and the summary statistics on which the criterion is computed. They
+default to the <code>XtX</code> and <code>sumstats</code> of the
+fit.</p>
 </div>
 <div class="section level2">
 <h2 id="pooled-individual-level-cohorts">5. Pooled individual-level cohorts<a class="anchor" aria-label="anchor" href="#pooled-individual-level-cohorts"></a>
@@ -370,10 +391,20 @@ relevance:</p>
 scale <code>init.points</code> with the number of sources and allow at
 least twice as many sequential iterations as initial points.</p>
 <p>The alternative remains the one recommended in the <a href="Appendix_Multiple.html">Appendix on multiple external models</a>:
-reduce the sources first with <code>multi.method = "stacking"</code> or
+reduce the sources first with <code>multi.method = "stacking"</code>,
+<code>"stacking.c"</code>, <code>"stacking.r"</code> or
 <code>"PCA"</code>, which collapses the problem back to a single <span class="math inline">\(\eta\)</span>. Bayesian optimization and source
 reduction are complementary rather than competing, and both can be used
-together.</p>
+together. <code>"stacking.r"</code> needs the training sample size
+<code>TN</code> in <code><a href="../reference/BRIERs.bopt.html">BRIERs.bopt()</a></code> and is available for
+Gaussian outcomes only in <code><a href="../reference/BRIERi.bopt.html">BRIERi.bopt()</a></code>.
+<code><a href="../reference/BRIERs.bopt.html">BRIERs.bopt()</a></code> also takes <code>stack.cov</code>, an
+optional covariance matrix of the external scores for the stacking
+weights, as <code><a href="../reference/BRIERs.html">BRIERs()</a></code> does.</p>
+<p>Near-identical external models are removed before the search starts
+(<code>dedup.cor</code>, default 0.9). When a model is removed,
+<code>bounds</code> and <code>init.grid</code> sized to the supplied
+panel are subset to the surviving models.</p>
 </div>
 <div class="section level2">
 <h2 id="choosing-the-search-settings">7. Choosing the search settings<a class="anchor" aria-label="anchor" href="#choosing-the-search-settings"></a>
@@ -397,15 +428,23 @@ search at <span class="math inline">\(\eta = 0\)</span> so that the
 no-borrowing model is always among the candidates:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_bopt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BRIERi.bopt.html">BRIERi.bopt</a></span><span class="op">(</span></span>
-<span>  X <span class="op">=</span> <span class="va">X</span>, y <span class="op">=</span> <span class="va">y</span>, family <span class="op">=</span> <span class="st">"gaussian"</span>,</span>
-<span>  beta.external <span class="op">=</span> <span class="va">data</span><span class="op">$</span><span class="va">beta.external</span>,</span>
+<span>  X <span class="op">=</span> <span class="va">X</span>,</span>
+<span>  y <span class="op">=</span> <span class="va">y</span>,</span>
+<span>  family <span class="op">=</span> <span class="st">"gaussian"</span>,</span>
+<span>  beta.external <span class="op">=</span> <span class="va">Data_BRIERi</span><span class="op">$</span><span class="va">beta.external</span>,</span>
+<span>  multi.method <span class="op">=</span> <span class="st">"stacking"</span>,</span>
 <span>  criteria <span class="op">=</span> <span class="st">"BIC"</span>,</span>
-<span>  init.grid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">9</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  init.grid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span><span class="op">^</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span>, length.out <span class="op">=</span> <span class="fl">9</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  init.points <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  n.iter <span class="op">=</span> <span class="fl">15</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>For several sources, <code>init.grid</code> is a data frame with one
-column per source.</p>
+<p>Here <code>X</code> and <code>y</code> are the
+<code>Data_BRIERi</code> training data of Section 3, and
+<code>multi.method = "stacking"</code> reduces the three external models
+to a single source. A plain numeric vector is accepted for
+<code>init.grid</code> only when there is a single source. For several
+sources, <code>init.grid</code> is a data frame with one column per
+source.</p>
 <p><strong>Acquisition function.</strong> <code>acq = "ucb"</code> (the
 default) balances exploration and exploitation through
 <code>kappa</code>: larger values explore more. <code>acq = "ei"</code>
@@ -414,6 +453,9 @@ argument is named <code>acq.eps</code> rather than <code>eps</code>
 because <code>eps</code> is the coordinate-descent convergence
 tolerance, which is passed through <code>...</code> to the underlying
 fitter.</p>
+<p><strong>Surrogate kernel.</strong> The surrogate is a Gaussian
+process. Its kernel is set by the argument <code>kernel</code>, with
+default <code>list(type = "exponential", power = 2)</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="inspecting-the-search">8. Inspecting the search<a class="anchor" aria-label="anchor" href="#inspecting-the-search"></a>

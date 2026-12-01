@@ -21,7 +21,7 @@ penalized fit over the full lambda path."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -102,7 +102,7 @@ penalized fit over the full lambda path.</p>
 
 
 <dt id="arg-y">y<a class="anchor" aria-label="anchor" href="#arg-y"></a></dt>
-<dd><p>A numeric response vector of length n.</p></dd>
+<dd><p>A numeric response: a vector of length n or a one-column matrix.</p></dd>
 
 
 <dt id="arg-cohort">cohort<a class="anchor" aria-label="anchor" href="#arg-cohort"></a></dt>
@@ -177,7 +177,7 @@ only: information criteria are not defined for the pooled fit.</p>
 <p>Note that <code>BRIERfull</code> requires at least one external cohort and cannot
 fit a target-only model. Setting an eta bound to include 0 downweights an
 external cohort to zero weight, which is not the same as a target-only fit;
-use <code>BRIERi</code> with <code>eta = 0</code> for that baseline.</p>
+use <code>BRIERi</code> with <code>eta.list = 0</code> for that baseline.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

@@ -17,7 +17,7 @@ criteria or held-out validation data."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -67,14 +67,14 @@ criteria or held-out validation data.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">BRIERs.selection</span><span class="op">(</span></span>
 <span>  <span class="va">object</span>,</span>
-<span>  criteria <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Cp"</span>, <span class="st">"GIC"</span>, <span class="st">"pseu.val"</span>, <span class="st">"gaussian.mspe"</span>, <span class="st">"gaussian.rsq"</span>, <span class="st">"binomial.dev"</span>,</span>
-<span>    <span class="st">"binomial.mcfrsq"</span>, <span class="st">"binomial.tjursq"</span>, <span class="st">"binomial.auc"</span>, <span class="st">"poisson.dev"</span><span class="op">)</span>,</span>
+<span>  criteria <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"AIC"</span>, <span class="st">"HQIC"</span>, <span class="st">"BIC"</span>, <span class="st">"pseu.val"</span>, <span class="st">"gaussian.mspe"</span>, <span class="st">"gaussian.rsq"</span>,</span>
+<span>    <span class="st">"binomial.dev"</span>, <span class="st">"binomial.mcfrsq"</span>, <span class="st">"binomial.tjursq"</span>, <span class="st">"binomial.auc"</span>, <span class="st">"poisson.dev"</span><span class="op">)</span>,</span>
 <span>  X.val <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  y.val <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  XtX <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sumstats <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  TN <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  h2 <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  h2 <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -88,7 +88,8 @@ criteria or held-out validation data.</p>
 
 <dt id="arg-criteria">criteria<a class="anchor" aria-label="anchor" href="#arg-criteria"></a></dt>
 <dd><p>A string specifying the selection criterion. One of:</p><ul><li><p>Summary-stat criteria:
-<code>"Cp"</code>, <code>"GIC"</code> (require <code>TN</code> and optionally <code>h2</code>);
+<code>"AIC"</code>, <code>"HQIC"</code>, <code>"BIC"</code> (require <code>TN</code>,
+optionally <code>h2</code>);
 <code>"pseu.val"</code> (requires <code>XtX</code> and <code>sumstats</code>).</p></li>
 <li><p>Validation criteria (held-out data):
 <code>"gaussian.mspe"</code>, <code>"gaussian.rsq"</code>,
@@ -99,13 +100,19 @@ criteria or held-out validation data.</p>
 
 
 <dt id="arg-x-val">X.val<a class="anchor" aria-label="anchor" href="#arg-x-val"></a></dt>
-<dd><p>A numeric matrix of validation predictors (n_val x p).
-Required for validation criteria.</p></dd>
+<dd><p>A numeric matrix of validation predictors (n_val x p),
+STANDARDIZED by its own moments (for example
+<code>standardize_X(X.val)$standardized</code>). Required for validation
+criteria. A <code>BRIERs</code> model is on the standardized scale and has no
+intercept; the data are used as given and are not standardized here. A
+warning is given when they are clearly not standardized.</p></dd>
 
 
 <dt id="arg-y-val">y.val<a class="anchor" aria-label="anchor" href="#arg-y-val"></a></dt>
 <dd><p>A numeric response vector for validation (length n_val).
-Required for validation criteria.</p></dd>
+Required for validation criteria. For a gaussian outcome it must be
+standardized by its own moments too; a binary or count outcome is passed
+as it is.</p></dd>
 
 
 <dt id="arg-xtx">XtX<a class="anchor" aria-label="anchor" href="#arg-xtx"></a></dt>
@@ -118,13 +125,13 @@ column). Required for <code>"pseu.val"</code>.</p></dd>
 
 
 <dt id="arg-tn">TN<a class="anchor" aria-label="anchor" href="#arg-tn"></a></dt>
-<dd><p>Integer. Training sample size. Required for <code>"Cp"</code> and
-<code>"GIC"</code>.</p></dd>
+<dd><p>Integer. Training sample size. Required for <code>"AIC"</code>,
+<code>"HQIC"</code> and <code>"BIC"</code>.</p></dd>
 
 
 <dt id="arg-h-">h2<a class="anchor" aria-label="anchor" href="#arg-h-"></a></dt>
-<dd><p>Optional numeric. Heritability estimate for adjusting Cp/GIC.
-Defaults to 0 with a warning if not provided.</p></dd>
+<dd><p>Heritability of the outcome, at least 0 and below 1, used by
+<code>"AIC"</code>, <code>"HQIC"</code> and <code>"BIC"</code>. Defaults to 0.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -146,10 +153,27 @@ the input <code>object</code> with the following added elements:</p><dl><dt>crit
 <dd><p>The corresponding lambda index.</p></dd>
 
 <dt>eta.lambda</dt>
-<dd><p>A data.frame summarising the optimal lambda for each eta.</p></dd>
+<dd><p>A data.frame summarising the optimal lambda for each eta.
+Its columns <code>eta.at.max</code> and <code>lambda.at.end</code> flag a row whose
+eta is the largest value searched, or whose best lambda is the last one
+of its path: a pick with either flag may improve on a wider grid.</p></dd>
 
 
 </dl></div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The information criteria are
+$$IC = (b'Rb - 2 b'r) + \kappa \, (1 - h2) \, df / TN,$$
+with \(\kappa = 2\) (<code>"AIC"</code>), \(2 \log \log TN\)
+(<code>"HQIC"</code>) and \(\log TN\) (<code>"BIC"</code>), where \(b\) are the
+coefficients, \(R\) the LD matrix and \(r\) the marginal correlations
+of the fit, and \(df\) is the count of nonzero coefficients (or the trace
+of the fit made with <code>df.method</code>) divided by \(1 + \sum \eta\).
+This is the known-variance form on the standardized outcome, whose residual
+variance is \(1 - h2\).</p>
+<p>The earlier criteria <code>"Cp"</code> and <code>"GIC"</code> were removed: they are
+<code>"AIC"</code> and <code>"BIC"</code>, with the same formulas.</p>
+    </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="BRIERs.html">BRIERs</a></code>, <code><a href="BRIERi.selection.html">BRIERi.selection</a></code>,
@@ -167,7 +191,7 @@ the input <code>object</code> with the following added elements:</p><dl><dt>crit
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># summary-stat selection</span></span></span>
-<span class="r-in"><span><span class="va">sel</span> <span class="op">&lt;-</span> <span class="fu">BRIERs.selection</span><span class="op">(</span><span class="va">fit</span>, criteria <span class="op">=</span> <span class="st">"GIC"</span>, TN <span class="op">=</span> <span class="fl">50000</span>, h2 <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sel</span> <span class="op">&lt;-</span> <span class="fu">BRIERs.selection</span><span class="op">(</span><span class="va">fit</span>, criteria <span class="op">=</span> <span class="st">"HQIC"</span>, TN <span class="op">=</span> <span class="fl">50000</span>, h2 <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># pseudo-validation</span></span></span>
 <span class="r-in"><span><span class="va">sel.pv</span> <span class="op">&lt;-</span> <span class="fu">BRIERs.selection</span><span class="op">(</span></span></span>

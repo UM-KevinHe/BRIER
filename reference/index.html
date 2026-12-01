@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -253,6 +253,13 @@
 
         <dt>
 
+          <code><a href="calSumstats.html">calSumstats()</a></code>
+
+        </dt>
+        <dd>Marginal summary statistics from individual-level data</dd>
+
+        <dt>
+
           <code><a href="calLD.html">calLD()</a></code>
 
         </dt>
@@ -278,6 +285,20 @@
 
         </dt>
         <dd>Convert a published LD reference panel onto your SNP set</dd>
+
+        <dt>
+
+          <code><a href="publicResources.html">publicResources()</a></code>
+
+        </dt>
+        <dd>The BRIER public resource: LD panels and worked examples</dd>
+
+        <dt>
+
+          <code><a href="downloadPublicResource.html">downloadPublicResource()</a></code>
+
+        </dt>
+        <dd>Download a file of the BRIER public resource</dd>
 
         <dt>
 
@@ -362,13 +383,6 @@
 
         <dt>
 
-          <code><a href="pseudo_validation.html">pseudo_validation()</a></code>
-
-        </dt>
-        <dd>Pseudo-validation score for summary-statistics models</dd>
-
-        <dt>
-
           <code><a href="calcExtY.html">calcExtY()</a></code>
 
         </dt>
@@ -427,7 +441,7 @@
       </dl></div><div class="section level2">
       <h2 id="internals">Internals<a class="anchor" aria-label="anchor" href="#internals"></a></h2>
 
-      <div class="section-desc"><p>Internal helpers, not intended for end users.</p></div>
+      <div class="section-desc"><p>Low-level helpers called by the functions above, not needed in an ordinary analysis. LD_blocks, LD_sigma and wstandardize_X are exported; the others are not.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -517,6 +531,13 @@
 
         </dt>
         <dd>Maximum scaled inner product</dd>
+
+        <dt>
+
+          <code><a href="pseudo_validation.html">pseudo_validation()</a></code>
+
+        </dt>
+        <dd>Pseudo-validation score for summary-statistics models</dd>
 
         <dt>
 

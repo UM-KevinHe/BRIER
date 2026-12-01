@@ -11,15 +11,21 @@ prediction. Aggregation is controlled by multi.method: &quot;ind&quot;
 keeps each model independent, &quot;PCA&quot; aggregates via the first
 principal component of the normalised external coefficients,
 &quot;stacking&quot; learns optimal stacking weights from the target data via
-family-specific likelihood maximisation, and &quot;stacking.c&quot; learns those
-same weights under the constraint that they are non-negative and sum to one."><meta property="og:description" content="Compute external-model linear predictions on a target cohort and, when more
+family-specific likelihood maximisation, &quot;stacking.c&quot; learns those
+same weights under the constraint that they are non-negative and sum to one,
+and &quot;stacking.r&quot; shrinks the stacking weights by a ridge whose
+penalty is set by empirical Bayes (towards zero for gaussian, towards equal
+weights for binomial and poisson)."><meta property="og:description" content="Compute external-model linear predictions on a target cohort and, when more
 than one external model is supplied, aggregate them into a single combined
 prediction. Aggregation is controlled by multi.method: &quot;ind&quot;
 keeps each model independent, &quot;PCA&quot; aggregates via the first
 principal component of the normalised external coefficients,
 &quot;stacking&quot; learns optimal stacking weights from the target data via
-family-specific likelihood maximisation, and &quot;stacking.c&quot; learns those
-same weights under the constraint that they are non-negative and sum to one."></head><body>
+family-specific likelihood maximisation, &quot;stacking.c&quot; learns those
+same weights under the constraint that they are non-negative and sum to one,
+and &quot;stacking.r&quot; shrinks the stacking weights by a ridge whose
+penalty is set by empirical Bayes (towards zero for gaussian, towards equal
+weights for binomial and poisson)."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -27,7 +33,7 @@ same weights under the constraint that they are non-negative and sum to one."></
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -74,8 +80,11 @@ prediction. Aggregation is controlled by <code>multi.method</code>: <code>"ind"<
 keeps each model independent, <code>"PCA"</code> aggregates via the first
 principal component of the normalised external coefficients,
 <code>"stacking"</code> learns optimal stacking weights from the target data via
-family-specific likelihood maximisation, and <code>"stacking.c"</code> learns those
-same weights under the constraint that they are non-negative and sum to one.</p>
+family-specific likelihood maximisation, <code>"stacking.c"</code> learns those
+same weights under the constraint that they are non-negative and sum to one,
+and <code>"stacking.r"</code> shrinks the stacking weights by a ridge whose
+penalty is set by empirical Bayes (towards zero for gaussian, towards equal
+weights for binomial and poisson).</p>
     </div>
 
     <div class="section level2">
@@ -113,7 +122,8 @@ The first row is the intercept; remaining rows are predictor coefficients.</p></
 
 
 <dt id="arg-multi-method">multi.method<a class="anchor" aria-label="anchor" href="#arg-multi-method"></a></dt>
-<dd><p>A string: "ind", "PCA", "stacking", or "stacking.c".</p></dd>
+<dd><p>A string: "ind", "PCA", "stacking", "stacking.c", or
+"stacking.r".</p></dd>
 
 
 <dt id="arg-optim-args">optim.args<a class="anchor" aria-label="anchor" href="#arg-optim-args"></a></dt>
@@ -129,7 +139,7 @@ PCstacking option was removed.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list with three elements:</p><dl><dt>beta.external</dt>
+    <p>A list with four elements (<code>external.pca</code> is always <code>NULL</code>):</p><dl><dt>beta.external</dt>
 <dd><p>The external coefficient matrix. For <code>"PCA"</code> this
 is a (p+1) x 1 aggregated coefficient vector; for <code>"ind"</code> and both
 stacking methods it is the original input, since those combine on the
@@ -137,12 +147,13 @@ prediction scale rather than the coefficient scale.</p></dd>
 
 <dt>y.external</dt>
 <dd><p>The n x M' matrix of external linear predictions on the
-response scale, where M' = 1 for <code>"PCA"</code>, <code>"stacking"</code> and
-<code>"stacking.c"</code>, and M' = M for <code>"ind"</code>.</p></dd>
+response scale, where M' = 1 for <code>"PCA"</code> and the three stacking
+methods, and M' = M for <code>"ind"</code>.</p></dd>
 
 <dt>stack</dt>
-<dd><p>The stacking report under <code>"stacking"</code> and
-<code>"stacking.c"</code>. For the free gaussian solve it is the
+<dd><p>The stacking report under <code>"stacking"</code>,
+<code>"stacking.c"</code> and <code>"stacking.r"</code>. For the free and the ridge
+gaussian solve it is the
 <code><a href="stack_weights.html">stack_weights()</a></code> record (weights, conditioning before and after
 equilibration, truncated directions); for binomial and poisson it carries
 the weights and <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optim()</a></code>'s convergence code; for the constrained
@@ -154,7 +165,7 @@ residual, iterations, objective). <code>NULL</code> otherwise.</p></dd>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Used internally by <code><a href="BRIERi.html">BRIERi</a></code>, <code><a href="BRIERi.cv.html">BRIERi.cv</a></code>, and
-<code><a href="BRIERfull.html">BRIERfull</a></code>, but exposed for users who want to compute external
+<code><a href="BRIERi.bopt.html">BRIERi.bopt</a></code>, but exposed for users who want to compute external
 predictions independently of the BRIER fitting framework.</p>
     </div>
     <div class="section level2">

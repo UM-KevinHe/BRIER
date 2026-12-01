@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -84,7 +84,7 @@
 
     
     
-<p>In the <code>BRIER.S</code> framework, model fitting relies on two
+<p>In the <code><a href="../reference/BRIERs.html">BRIERs()</a></code> framework, model fitting relies on two
 summary-level quantities: (i) the vector of standardized marginal
 correlations <span class="math inline">\(\mathbf{r} = \mathbf{X}^\top
 \mathbf{y}/n\)</span> between each genetic predictor and the outcome,
@@ -97,32 +97,48 @@ panels.</p>
 </h2>
 <p>Let <span class="math inline">\(r_j\)</span> denote the standardized
 marginal correlation between SNP <span class="math inline">\(j\)</span>
-and the outcome. In many GWAS or eQTL summary-level datasets, <span class="math inline">\(r_j\)</span> is not directly reported, but can be
-accurately approximated from the reported <span class="math inline">\(z\)</span>-score and sample size.</p>
-<p>When the GWAS reports Wald-type test statistics, <code>BRIER.S</code>
-implements the following formula to approximate the standardized
-marginal effect size from GWAS summary statistics:</p>
+and the outcome. In many GWAS or eQTL summary-level datasets, <span class="math inline">\(r_j\)</span> is not directly reported, but it can
+be recovered from the reported p-value, the sign of the effect estimate,
+and the sample size.</p>
+<p>The function <code><a href="../reference/p2cor.html">p2cor()</a></code> performs this conversion. The
+two-sided p-value <span class="math inline">\(P_j\)</span> is first
+converted back to a <span class="math inline">\(t\)</span> statistic
+with <span class="math inline">\(N_j - 2\)</span> degrees of freedom,
+carrying the sign <span class="math inline">\(s_j\)</span> of the effect
+estimate, and the <span class="math inline">\(t\)</span> statistic is
+then converted to a correlation:</p>
 <p><span class="math display">\[
+t_j
+=
+s_j\; F^{-1}_{t,\,N_j-2}\!\left(1-\frac{P_j}{2}\right),
+\qquad
 \tilde r_j
-\;\approx\;
-\frac{Z_j}{\sqrt{N_j - 1 + Z_j^2}},
+=
+\frac{t_j}{\sqrt{N_j - 2 + t_j^2}},
 \]</span></p>
-<p>where <span class="math inline">\(Z_j\)</span> is the <span class="math inline">\(z\)</span>-score for SNP <span class="math inline">\(j\)</span> and <span class="math inline">\(N_j\)</span> is the corresponding sample size (or
-effective sample size). This approximation is widely used in
-summary-statistics-based polygenic modeling frameworks, including
-<code>LDpred2</code> and <code>SUMMIT</code>, and performs well when
-effect sizes are small to moderate.</p>
+<p>where <span class="math inline">\(F^{-1}_{t,\,N_j-2}\)</span> is the
+quantile function of the <span class="math inline">\(t\)</span>
+distribution with <span class="math inline">\(N_j - 2\)</span> degrees
+of freedom and <span class="math inline">\(N_j\)</span> is the sample
+size for SNP <span class="math inline">\(j\)</span> (or effective sample
+size). For a simple linear regression of the outcome on one SNP, the
+second formula is the exact relation between the <span class="math inline">\(t\)</span> statistic and the sample correlation.
+<code><a href="../reference/preprocessS.html">preprocessS()</a></code> applies <code><a href="../reference/p2cor.html">p2cor()</a></code> when the target
+input is a set of GWAS summary statistics.</p>
 <p>In practice, GWAS summary statistics are often obtained through
 meta-analysis across multiple cohorts, resulting in SNP-specific sample
-sizes. To avoid bias, we use the SNP-specific sample size <span class="math inline">\(N_j\)</span> rather than the maximum cohort size
-when computing <span class="math inline">\(\tilde r_j\)</span>.</p>
+sizes. <code><a href="../reference/p2cor.html">p2cor()</a></code> accepts either one sample size for all SNPs
+or one sample size per SNP. To avoid bias, we use the SNP-specific
+sample size <span class="math inline">\(N_j\)</span> rather than the
+maximum cohort size when computing <span class="math inline">\(\tilde
+r_j\)</span>.</p>
 </div>
 <div class="section level2">
 <h2 id="construction-of-the-ld-matrix">Construction of the LD matrix<a class="anchor" aria-label="anchor" href="#construction-of-the-ld-matrix"></a>
 </h2>
 <p>An estimate of the LD correlation matrix <span class="math inline">\(\widetilde{\mathbf{\Sigma}}\)</span> is required
-for model fitting in <code>BRIER.S</code>. Direct estimation of the full
-<span class="math inline">\(p \times p\)</span> LD matrix from
+for model fitting in <code><a href="../reference/BRIERs.html">BRIERs()</a></code>. Direct estimation of the
+full <span class="math inline">\(p \times p\)</span> LD matrix from
 individual-level data is often infeasible due to computational and
 storage constraints. Instead, <code>BRIER</code> supports several
 practical and scalable strategies.</p>
@@ -140,36 +156,57 @@ LD correlation matrix is computed as</p>
 \]</span></p>
 <p>To reduce both computational and storage burden in high-dimensional
 settings, <code>BRIER</code> adopts a block-wise LD approximation based
-on approximately independent LD blocks defined in <span class="citation">(<strong>berisa2016_ld?</strong>)</span>. Under this
-strategy, the genome is partitioned into contiguous LD blocks, and LD is
-computed and stored separately within each block. Correlations between
-SNPs belonging to different blocks are set to zero, yielding a sparse
+on approximately independent LD blocks defined by <span class="citation">Berisa and Pickrell (2016)</span>. Under this strategy,
+the genome is partitioned into contiguous LD blocks, and LD is computed
+and stored separately within each block. Correlations between SNPs
+belonging to different blocks are set to zero, yielding a sparse
 block-diagonal approximation of <span class="math inline">\(\widetilde{\mathbf{\Sigma}}\)</span>. This
 approximation substantially improves scalability while preserving the
 essential local LD structure required for accurate polygenic
 modeling.</p>
-<p><code>BRIER</code> supports LD estimation from user-provided genotype
-data in PLINK binary format (<code>.bed</code>, <code>.bim</code>,
-<code>.fam</code>). In addition, imputed genotype data are directly
-supported through the <code>calculate.LD</code> module, which accepts
-<code>BGEN</code> files and constructs LD matrices using dosage values.
-The resulting LD matrices are stored in sparse format to further improve
-computational efficiency. When using user-specified reference data,
-users are responsible for ensuring appropriate quality control and
-consistency between the reference panel and the GWAS summary statistics,
-including genome build, allele alignment, and SNP filtering.</p>
+<p><code>BRIER</code> estimates LD from user-provided reference
+genotypes with the function <code><a href="../reference/calLD.html">calLD()</a></code>. It takes a genotype
+matrix that is already in memory, with one row per individual and one
+column per SNP; the entries may be genotype counts or imputed dosages.
+With <code>LDB = NULL</code> it returns the full LD matrix. With a block
+table <code>LDB</code> and a SNP table <code>SNP.info</code> (columns
+<code>CHR</code> and <code>BP</code>, sorted by position within each
+chromosome) it returns the block-diagonal LD matrix.
+<code>getLDB(ancestry, build)</code> returns the path of the block
+definitions shipped with the package, for <code>"AFR"</code>,
+<code>"EAS"</code> and <code>"EUR"</code> in <code>"hg19"</code> and
+<code>"hg38"</code>. Entries with absolute value below <code>tau</code>
+are set to zero, and the resulting LD matrix is stored in sparse format
+to further improve computational efficiency. When using user-specified
+reference data, users are responsible for ensuring appropriate quality
+control and consistency between the reference panel and the GWAS summary
+statistics, including genome build, allele alignment, and SNP
+filtering.</p>
 </div>
 <div class="section level3">
 <h3 id="precomputed-ld-references">Precomputed LD references<a class="anchor" aria-label="anchor" href="#precomputed-ld-references"></a>
 </h3>
-<p>The <code>BRIER</code> package distributes precomputed
-block-structured LD reference panels for major continental ancestries
-(EUR, AFR, EAS, SAS, WAS, AMR), derived from preprocessed 1000 Genomes
-Project cohorts. Preprocessing includes restricting to HapMap3 SNPs,
-filtering SNPs with minor allele frequency (MAF) greater than 0.05, and
-removing variants with missing rates above 0.01, resulting in 471,965
-SNPs. Both standardized and unstandardized LD matrices are provided for
-<code>hg19</code> and <code>hg38</code> genome builds.</p>
+<p>The <code>BRIER</code> package itself ships only the LD block
+coordinates returned by <code><a href="../reference/getLDB.html">getLDB()</a></code>. It does not ship LD
+matrices. Public block LD panels built from the 1000 Genomes Project and
+UK Biobank, for African, European and East Asian ancestry, are available
+on <a href="https://www.dropbox.com/scl/fo/ite9396qhib2dlg68jl65/AAkfLkq1qT-PGeyexfk2LVw?rlkey=m3nurmzmefi5sjjlfstsboqld&amp;dl=0" class="external-link">Dropbox</a>
+(folder <code>public_ld/</code>) and are ready for
+<code><a href="../reference/BRIERs.html">BRIERs()</a></code>. The function <code><a href="../reference/convertLDref.html">convertLDref()</a></code> converts
+a public panel in the PRS-CS format onto the SNPs and allele coding of
+your analysis, one chromosome at a time; it needs the Bioconductor
+package <code>rhdf5</code>.</p>
+</div>
+</div>
+<div class="section level2">
+<h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+</h2>
+<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="ref-berisa2016_ld" class="csl-entry">
+Berisa, Tomaz, and Joseph K. Pickrell. 2016. <span>“Approximately
+Independent Linkage Disequilibrium Blocks in Human Populations.”</span>
+<em>Bioinformatics</em> 32 (2): 283–85. <a href="https://doi.org/10.1093/bioinformatics/btv546" class="external-link">https://doi.org/10.1093/bioinformatics/btv546</a>.
+</div>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

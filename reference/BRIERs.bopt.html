@@ -21,7 +21,7 @@ apply."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -76,16 +76,16 @@ apply.</p>
 <span>  <span class="va">XtX</span>,</span>
 <span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gaussian"</span>, <span class="st">"binomial"</span>, <span class="st">"poisson"</span><span class="op">)</span>,</span>
 <span>  beta.external <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">sumstats</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  multi.method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ind"</span>, <span class="st">"PCA"</span>, <span class="st">"stacking"</span>, <span class="st">"stacking.c"</span><span class="op">)</span>,</span>
+<span>  multi.method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ind"</span>, <span class="st">"PCA"</span>, <span class="st">"stacking"</span>, <span class="st">"stacking.c"</span>, <span class="st">"stacking.r"</span><span class="op">)</span>,</span>
 <span>  optim.args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  criteria <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Cp"</span>, <span class="st">"GIC"</span>, <span class="st">"pseu.val"</span>, <span class="st">"gaussian.mspe"</span>, <span class="st">"gaussian.rsq"</span>, <span class="st">"binomial.dev"</span>,</span>
-<span>    <span class="st">"binomial.mcfrsq"</span>, <span class="st">"binomial.tjursq"</span>, <span class="st">"binomial.auc"</span>, <span class="st">"poisson.dev"</span><span class="op">)</span>,</span>
+<span>  criteria <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"AIC"</span>, <span class="st">"HQIC"</span>, <span class="st">"BIC"</span>, <span class="st">"pseu.val"</span>, <span class="st">"gaussian.mspe"</span>, <span class="st">"gaussian.rsq"</span>,</span>
+<span>    <span class="st">"binomial.dev"</span>, <span class="st">"binomial.mcfrsq"</span>, <span class="st">"binomial.tjursq"</span>, <span class="st">"binomial.auc"</span>, <span class="st">"poisson.dev"</span><span class="op">)</span>,</span>
 <span>  X.val <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  y.val <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  XtX.val <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sumstats.val <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  TN <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  h2 <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  h2 <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  bounds <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  init.grid <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  init.points <span class="op">=</span> <span class="fl">10L</span>,</span>
@@ -97,6 +97,7 @@ apply.</p>
 <span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  pca.var <span class="op">=</span> <span class="fl">0.8</span>,</span>
 <span>  dedup.cor <span class="op">=</span> <span class="fl">0.9</span>,</span>
+<span>  stack.cov <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -125,24 +126,26 @@ intercept row.</p></dd>
 
 <dt id="arg-multi-method">multi.method<a class="anchor" aria-label="anchor" href="#arg-multi-method"></a></dt>
 <dd><p>External aggregation strategy: "ind", "PCA", "stacking",
-or "stacking.c".</p></dd>
+"stacking.c", or "stacking.r" (ridge stacking, which needs <code>TN</code>).</p></dd>
 
 
 <dt id="arg-optim-args">optim.args<a class="anchor" aria-label="anchor" href="#arg-optim-args"></a></dt>
-<dd><p>A list of control arguments for the stacking optimizer.</p></dd>
+<dd><p>Not used: summary-level stacking is solved in closed form.
+Kept so that the signature parallels <code><a href="BRIERi.bopt.html">BRIERi.bopt</a></code>.</p></dd>
 
 
 <dt id="arg-criteria">criteria<a class="anchor" aria-label="anchor" href="#arg-criteria"></a></dt>
 <dd><p>Selection criterion, as in <code><a href="BRIERs.selection.html">BRIERs.selection</a></code>.
-Summary criteria are "Cp", "GIC" (need <code>TN</code>) and "pseu.val";
+Summary criteria are "AIC", "HQIC", "BIC" (need <code>TN</code>) and "pseu.val";
 validation criteria require <code>X.val</code> and <code>y.val</code>.</p></dd>
 
 
 <dt id="arg-x-val-y-val">X.val, y.val<a class="anchor" aria-label="anchor" href="#arg-x-val-y-val"></a></dt>
 <dd><p>Held-out validation data, required for validation
-criteria. <code>X.val</code> must already be standardized, and <code>y.val</code> must
-also be standardized when <code>family = "gaussian"</code>, because BRIER.S
-returns standardized coefficients and nothing is standardized internally.</p></dd>
+criteria. <code>X.val</code> must already be standardized by its own moments,
+and <code>y.val</code> too when <code>family = "gaussian"</code>, because BRIER.S
+returns standardized coefficients and nothing is standardized internally.
+A warning is given when they are clearly not standardized.</p></dd>
 
 
 <dt id="arg-xtx-val-sumstats-val">XtX.val, sumstats.val<a class="anchor" aria-label="anchor" href="#arg-xtx-val-sumstats-val"></a></dt>
@@ -152,11 +155,13 @@ and <code>sumstats</code>.</p></dd>
 
 
 <dt id="arg-tn">TN<a class="anchor" aria-label="anchor" href="#arg-tn"></a></dt>
-<dd><p>Training cohort sample size, required for "Cp" and "GIC".</p></dd>
+<dd><p>Training cohort sample size, required for "AIC", "HQIC" and "BIC"
+and for <code>multi.method = "stacking.r"</code>.</p></dd>
 
 
 <dt id="arg-h-">h2<a class="anchor" aria-label="anchor" href="#arg-h-"></a></dt>
-<dd><p>Optional heritability estimate for "Cp" and "GIC". Defaults to 0.</p></dd>
+<dd><p>Heritability of the outcome for "AIC", "HQIC" and "BIC", at least 0
+and below 1. Defaults to 0.</p></dd>
 
 
 <dt id="arg-bounds">bounds<a class="anchor" aria-label="anchor" href="#arg-bounds"></a></dt>
@@ -207,6 +212,12 @@ reduction; retained for backward compatibility and unused.</p></dd>
 before the search starts, keeping the first occurrence of each
 near-identical set. <code>NULL</code> or <code>NA</code> disables the step. See
 <code><a href="dedupExternals.html">dedupExternals</a></code>.</p></dd>
+
+
+<dt id="arg-stack-cov">stack.cov<a class="anchor" aria-label="anchor" href="#arg-stack-cov"></a></dt>
+<dd><p>Optional M x M covariance matrix of the external scores,
+used as the stacking Gram matrix by the stacking methods. See
+<code><a href="BRIERs.html">BRIERs</a></code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

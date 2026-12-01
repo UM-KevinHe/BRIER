@@ -21,7 +21,7 @@ so the result is directly comparable to a grid search."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -76,14 +76,16 @@ so the result is directly comparable to a grid search.</p>
 <span>  <span class="va">y</span>,</span>
 <span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gaussian"</span>, <span class="st">"binomial"</span>, <span class="st">"poisson"</span><span class="op">)</span>,</span>
 <span>  beta.external <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span>,</span>
-<span>  multi.method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ind"</span>, <span class="st">"PCA"</span>, <span class="st">"stacking"</span>, <span class="st">"stacking.c"</span><span class="op">)</span>,</span>
+<span>  multi.method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ind"</span>, <span class="st">"PCA"</span>, <span class="st">"stacking"</span>, <span class="st">"stacking.c"</span>, <span class="st">"stacking.r"</span><span class="op">)</span>,</span>
 <span>  optim.args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  criteria <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gcv"</span>, <span class="st">"AIC"</span>, <span class="st">"BIC"</span>, <span class="st">"Cp"</span>, <span class="st">"gaussian.mspe"</span>, <span class="st">"gaussian.rsq"</span>,</span>
+<span>  criteria <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gcv"</span>, <span class="st">"AIC"</span>, <span class="st">"HQIC"</span>, <span class="st">"BIC"</span>, <span class="st">"gaussian.mspe"</span>, <span class="st">"gaussian.rsq"</span>,</span>
 <span>    <span class="st">"binomial.dev"</span>, <span class="st">"binomial.mcfrsq"</span>, <span class="st">"binomial.tjursq"</span>, <span class="st">"binomial.auc"</span>, <span class="st">"poisson.dev"</span><span class="op">)</span>,</span>
 <span>  X.val <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  y.val <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  var.y <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  res.var <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"known"</span>, <span class="st">"estimated"</span><span class="op">)</span>,</span>
+<span>  y.var <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  h2 <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  bounds <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  init.grid <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  init.points <span class="op">=</span> <span class="fl">10L</span>,</span>
@@ -108,7 +110,7 @@ so the result is directly comparable to a grid search.</p>
 
 
 <dt id="arg-y">y<a class="anchor" aria-label="anchor" href="#arg-y"></a></dt>
-<dd><p>A numeric response vector of length n.</p></dd>
+<dd><p>A numeric response: a vector of length n or a one-column matrix.</p></dd>
 
 
 <dt id="arg-family">family<a class="anchor" aria-label="anchor" href="#arg-family"></a></dt>
@@ -122,8 +124,8 @@ with the intercept in the first row.</p></dd>
 
 <dt id="arg-multi-method">multi.method<a class="anchor" aria-label="anchor" href="#arg-multi-method"></a></dt>
 <dd><p>External aggregation strategy: "ind", "PCA", "stacking",
-or "stacking.c". Passed to <code><a href="BRIERi.html">BRIERi</a></code>'s external reduction, which is
-computed once and reused across every evaluation.</p></dd>
+"stacking.c", or "stacking.r". Passed to <code><a href="BRIERi.html">BRIERi</a></code>'s external
+reduction, which is computed once and reused across every evaluation.</p></dd>
 
 
 <dt id="arg-optim-args">optim.args<a class="anchor" aria-label="anchor" href="#arg-optim-args"></a></dt>
@@ -132,7 +134,7 @@ computed once and reused across every evaluation.</p></dd>
 
 <dt id="arg-criteria">criteria<a class="anchor" aria-label="anchor" href="#arg-criteria"></a></dt>
 <dd><p>Selection criterion, as in <code><a href="BRIERi.selection.html">BRIERi.selection</a></code>.
-Information criteria ("gcv", "AIC", "BIC", "Cp") need no held-out data;
+Information criteria ("gcv", "AIC", "HQIC", "BIC") need no held-out data;
 validation criteria require <code>X.val</code> and <code>y.val</code>.</p></dd>
 
 
@@ -140,9 +142,17 @@ validation criteria require <code>X.val</code> and <code>y.val</code>.</p></dd>
 <dd><p>Held-out validation data, required for validation criteria.</p></dd>
 
 
-<dt id="arg-n-var-y">n, var.y<a class="anchor" aria-label="anchor" href="#arg-n-var-y"></a></dt>
-<dd><p>Optional overrides for the sample size and response variance
-used by the information criteria.</p></dd>
+<dt id="arg-n">n<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
+<dd><p>Optional override for the sample size used by the information
+criteria.</p></dd>
+
+
+<dt id="arg-res-var-y-var-h-">res.var, y.var, h2<a class="anchor" aria-label="anchor" href="#arg-res-var-y-var-h-"></a></dt>
+<dd><p>The residual variance of a Gaussian outcome under
+"AIC", "HQIC" or "BIC", as in <code><a href="BRIERi.selection.html">BRIERi.selection</a></code>:
+<code>res.var = "known"</code> (default) takes it as <code>y.var * (1 - h2)</code>,
+with <code>y.var</code> defaulting to <code>var(y)</code> and <code>h2</code> to 0;
+<code>res.var = "estimated"</code> uses the <code>log(mspe)</code> form.</p></dd>
 
 
 <dt id="arg-bounds">bounds<a class="anchor" aria-label="anchor" href="#arg-bounds"></a></dt>

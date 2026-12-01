@@ -17,7 +17,7 @@ training data, or held-out validation data."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -67,12 +67,15 @@ training data, or held-out validation data.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">BRIERi.selection</span><span class="op">(</span></span>
 <span>  <span class="va">object</span>,</span>
-<span>  criteria <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gcv"</span>, <span class="st">"AIC"</span>, <span class="st">"BIC"</span>, <span class="st">"Cp"</span>, <span class="st">"gaussian.mspe"</span>, <span class="st">"gaussian.rsq"</span>,</span>
+<span>  criteria <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gcv"</span>, <span class="st">"AIC"</span>, <span class="st">"HQIC"</span>, <span class="st">"BIC"</span>, <span class="st">"gaussian.mspe"</span>, <span class="st">"gaussian.rsq"</span>,</span>
 <span>    <span class="st">"binomial.dev"</span>, <span class="st">"binomial.mcfrsq"</span>, <span class="st">"binomial.tjursq"</span>, <span class="st">"binomial.auc"</span>, <span class="st">"poisson.dev"</span><span class="op">)</span>,</span>
 <span>  X.val <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  y.val <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  var.y <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  res.var <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"known"</span>, <span class="st">"estimated"</span><span class="op">)</span>,</span>
+<span>  y.var <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  h2 <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -86,7 +89,7 @@ training data, or held-out validation data.</p>
 
 <dt id="arg-criteria">criteria<a class="anchor" aria-label="anchor" href="#arg-criteria"></a></dt>
 <dd><p>A string specifying the selection criterion. One of:</p><ul><li><p>Information criteria (training data):
-<code>"gcv"</code>, <code>"AIC"</code>, <code>"BIC"</code>, <code>"Cp"</code>.</p></li>
+<code>"AIC"</code>, <code>"HQIC"</code>, <code>"BIC"</code>, <code>"gcv"</code>.</p></li>
 <li><p>Validation criteria (held-out data):
 <code>"gaussian.mspe"</code>, <code>"gaussian.rsq"</code>,
 <code>"binomial.dev"</code>, <code>"binomial.mcfrsq"</code>,
@@ -106,13 +109,34 @@ Required for validation criteria.</p></dd>
 
 
 <dt id="arg-n">n<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
-<dd><p>Optional integer. Sample size to use for information criteria
-(AIC, BIC, Cp, gcv). Defaults to <code>length(object$y)</code>.</p></dd>
+<dd><p>Optional integer. Sample size to use for the information
+criteria. Defaults to <code>length(object$y)</code>.</p></dd>
 
 
-<dt id="arg-var-y">var.y<a class="anchor" aria-label="anchor" href="#arg-var-y"></a></dt>
-<dd><p>Optional numeric. Response variance to use for Gaussian Cp.
-Defaults to <code>var(object$y)</code>.</p></dd>
+<dt id="arg-res-var">res.var<a class="anchor" aria-label="anchor" href="#arg-res-var"></a></dt>
+<dd><p>For a Gaussian outcome under <code>"AIC"</code>, <code>"HQIC"</code> or
+<code>"BIC"</code>: how the residual variance enters the criterion.
+<code>"known"</code> (default) takes it as <code>y.var * (1 - h2)</code>.
+<code>"estimated"</code> estimates it in each model as the mean squared error,
+which gives the classical <code>log(mspe)</code> form; that form fails when
+there are more predictors than samples. No effect for a binomial or
+Poisson outcome.</p></dd>
+
+
+<dt id="arg-y-var">y.var<a class="anchor" aria-label="anchor" href="#arg-y-var"></a></dt>
+<dd><p>Optional numeric. Variance of the outcome, used when
+<code>res.var = "known"</code>. Defaults to <code>var(object$y)</code>.</p></dd>
+
+
+<dt id="arg-h-">h2<a class="anchor" aria-label="anchor" href="#arg-h-"></a></dt>
+<dd><p>Proportion of the outcome variance explained by the predictors
+(the SNP heritability when the predictors are genotypes), at least 0 and
+below 1. Used when <code>res.var = "known"</code>. Defaults to 0.</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Not used. It is here so that a call with the earlier argument
+<code>var.y</code> stops with a message naming <code>y.var</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -134,10 +158,31 @@ the input <code>object</code> with the following added elements:</p><dl><dt>crit
 <dd><p>The corresponding lambda index.</p></dd>
 
 <dt>eta.lambda</dt>
-<dd><p>A data.frame summarising the optimal lambda for each eta.</p></dd>
+<dd><p>A data.frame summarising the optimal lambda for each eta.
+Its columns <code>eta.at.max</code> and <code>lambda.at.end</code> flag a row whose
+eta is the largest value searched, or whose best lambda is the last one
+of its path: a pick with either flag may improve on a wider grid.</p></dd>
 
 
 </dl></div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The information criteria are
+$$IC = fit + \kappa \, df / n,$$
+with \(\kappa = 2\) (<code>"AIC"</code>), \(2 \log \log n\)
+(<code>"HQIC"</code>) and \(\log n\) (<code>"BIC"</code>). The degrees of freedom
+\(df\) are the count of nonzero coefficients (or the trace of the fit made
+with <code>df.method</code>) divided by \(1 + \sum \eta\). The fit term is the
+mean deviance for a binomial or Poisson outcome. For a Gaussian outcome it
+is \(mspe / (y.var (1 - h2))\) with <code>res.var = "known"</code> and
+\(\log(mspe)\) with <code>res.var = "estimated"</code>, where \(mspe\) is
+the residual sum of squares divided by \(n\). With the default
+<code>h2 = 0</code> the residual variance is taken as the variance of the
+outcome, which is too large when the predictors explain much of it, so the
+criterion then leans to smaller models.</p>
+<p>The earlier criterion <code>"Cp"</code> was removed: it is <code>"AIC"</code> with
+<code>res.var = "known"</code>.</p>
+    </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="BRIERi.html">BRIERi</a></code>, <code><a href="BRIERi.cv.html">BRIERi.cv</a></code>,
@@ -156,7 +201,7 @@ the input <code>object</code> with the following added elements:</p><dl><dt>crit
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># information criterion</span></span></span>
-<span class="r-in"><span><span class="va">sel</span> <span class="op">&lt;-</span> <span class="fu">BRIERi.selection</span><span class="op">(</span><span class="va">fit</span>, criteria <span class="op">=</span> <span class="st">"BIC"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sel</span> <span class="op">&lt;-</span> <span class="fu">BRIERi.selection</span><span class="op">(</span><span class="va">fit</span>, criteria <span class="op">=</span> <span class="st">"HQIC"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># validation</span></span></span>
 <span class="r-in"><span><span class="va">sel.val</span> <span class="op">&lt;-</span> <span class="fu">BRIERi.selection</span><span class="op">(</span></span></span>
