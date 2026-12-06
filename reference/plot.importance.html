@@ -27,7 +27,7 @@ across all replications."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -138,7 +138,10 @@ Ignored with a warning for binomial and Poisson criteria.</p></dd>
 <dt id="arg-standardize-data">standardize.data<a class="anchor" aria-label="anchor" href="#arg-standardize-data"></a></dt>
 <dd><p>Logical. If TRUE, the design matrix <code>X</code> is
 standardized per bootstrap subsample; the phenotype is also
-standardized for Gaussian criteria.</p></dd>
+standardized for Gaussian criteria. Use <code>TRUE</code> for a standardized model
+(<code>std.model = TRUE</code>) unless the data are standardized already; with
+<code>FALSE</code> the data are checked once and a warning is given when they do
+not look standardized.</p></dd>
 
 
 <dt id="arg-n-top">n.top<a class="anchor" aria-label="anchor" href="#arg-n-top"></a></dt>

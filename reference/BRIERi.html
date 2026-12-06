@@ -19,7 +19,7 @@ predictions are integrated into the target response via a tunable eta parameter
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -82,7 +82,8 @@ predictions are integrated into the target response via a tunable eta parameter
 <span>  parallel <span class="op">=</span> <span class="op">(</span><span class="va">ncores</span> <span class="op">&gt;</span> <span class="fl">1L</span><span class="op">)</span>,</span>
 <span>  pca.var <span class="op">=</span> <span class="fl">0.8</span>,</span>
 <span>  dedup.cor <span class="op">=</span> <span class="fl">0.9</span>,</span>
-<span>  ssr <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  ssr <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  std.model <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -180,6 +181,18 @@ violation by a KKT check; <code>FALSE</code> fits without screening. The solutio
 agree up to the convergence tolerance for the LASSO and the elastic net,
 while MCP and SCAD may reach a different stationary point.</p></dd>
 
+
+<dt id="arg-std-model">std.model<a class="anchor" aria-label="anchor" href="#arg-std-model"></a></dt>
+<dd><p>Logical. <code>FALSE</code> (default): coefficients on the scale
+of the X and y passed in. <code>TRUE</code>: the standardized model, coefficients
+per SD of each column of the training X (its own mean and SD) and, for a
+gaussian outcome, per SD of y, with an intercept row in every family;
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> then expects X standardized the same way, each set by its
+own moments, and for a gaussian outcome returns the standardized outcome.
+The deviance and lambda stay on the original scale, so do <code>y.var</code> and
+the information criteria in <code><a href="BRIERi.selection.html">BRIERi.selection</a></code>.
+See <code><a href="BRIERi.eta.html">BRIERi.eta</a></code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -222,6 +235,13 @@ effective number of external models (<code>penalty</code>, <code>df</code>).
 <dt>external.pca</dt>
 <dd><p>Always <code>NULL</code>. Retained so that objects written
 before the PCstacking option was removed still read back.</p></dd>
+
+<dt>std.model</dt>
+<dd><p>Whether the coefficients are on the standardized scale.</p></dd>
+
+<dt>input.signature</dt>
+<dd><p>Fingerprints of the inputs and the settings, used by
+<code><a href="combineEta.html">combineEta</a></code> to check that fits can be combined.</p></dd>
 
 
 </dl></div>

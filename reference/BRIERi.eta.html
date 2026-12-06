@@ -21,7 +21,7 @@ coordinate-descent C++ routine."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -95,7 +95,8 @@ coordinate-descent C++ routine.</p>
 <span>  nvar.max <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  returnX <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  df.method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"active"</span>, <span class="st">"divergence"</span>, <span class="st">"lqa"</span><span class="op">)</span>,</span>
-<span>  ssr <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  ssr <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  std.model <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -197,6 +198,29 @@ screens variables with the strong rule at each lambda and repairs any
 violation by a KKT check; <code>FALSE</code> fits without screening. The solutions
 agree up to the convergence tolerance for the LASSO and the elastic net,
 while MCP and SCAD may reach a different stationary point.</p></dd>
+
+
+<dt id="arg-std-model">std.model<a class="anchor" aria-label="anchor" href="#arg-std-model"></a></dt>
+<dd><p>Logical. <code>FALSE</code> (default) returns the coefficients on
+the scale of the X and y passed in, as before. <code>TRUE</code> returns the same
+model on the standardized scale: coefficients per SD of each column of X
+(the column standardized by its own weighted mean and SD over these
+observations), with an intercept row in every family. For a gaussian
+outcome y is standardized too (its own weighted mean and SD over these
+observations), so the coefficients are per SD of y and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>
+returns the standardized outcome; a binomial or poisson outcome is left as
+it is. <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and the selection functions then expect X
+standardized the same way, each set by its own moments, and y.val too for
+a gaussian outcome. The moments are returned as <code>std.center</code>,
+<code>std.scale</code>, <code>std.y.center</code> and <code>std.y.scale</code> (0 and 1
+when y is not rescaled), so the original scale can be recovered. A constant
+column has coefficient 0, as in the default model, its mean as
+<code>std.center</code> and scale 0 (nothing to divide by). Only the coefficients
+change: lambda, the deviance, k, df, <code>linear.predictor</code>, <code>y</code> and
+<code>y.external</code> stay on the scale of the data passed in, so a direct fit
+of standardized data matches at lambda / <code>std.y.scale</code>, and the
+information criteria (and their <code>y.var</code>) stay on the original y
+scale.</p></dd>
 
 </dl></div>
     <div class="section level2">

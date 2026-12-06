@@ -17,7 +17,7 @@ cross-validated error (cve)."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -126,7 +126,10 @@ stacking with binomial or Poisson families.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional arguments passed to <code>BRIERi.eta</code>.</p></dd>
+<dd><p>Additional arguments passed to <code>BRIERi.eta</code>. With
+<code>std.model = TRUE</code> the full-data fits report standardized coefficients;
+the folds are always fitted on the data's scale, so <code>cve</code> and
+<code>lambda</code> stay on that scale.</p></dd>
 
 
 <dt id="arg-nfolds">nfolds<a class="anchor" aria-label="anchor" href="#arg-nfolds"></a></dt>
@@ -216,6 +219,9 @@ near-identical set. <code>NULL</code> or <code>NA</code> disables the step. See
 
 <dt>eta.lambda</dt>
 <dd><p>A data.frame summarising the optimal lambda per eta.</p></dd>
+
+<dt>std.model</dt>
+<dd><p>Whether the coefficients are on the standardized scale.</p></dd>
 
 
 </dl></div>

@@ -15,7 +15,7 @@ function of the integration weight \(\eta\). Operates in two modes:"></head><bod
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -132,7 +132,10 @@ warning for binomial and Poisson criteria.</p></dd>
 standardized to columns with mean 0 and variance 1. The phenotype is
 also standardized when <code>criteria</code> corresponds to a Gaussian
 outcome; for binomial and Poisson criteria, y-standardization is skipped
-with a warning.</p></dd>
+with a warning. Use <code>TRUE</code> for a standardized model
+(<code>std.model = TRUE</code>) unless the data are standardized already; with
+<code>FALSE</code> the data are checked once and a warning is given when they do
+not look standardized.</p></dd>
 
 
 <dt id="arg-bootstrap">bootstrap<a class="anchor" aria-label="anchor" href="#arg-bootstrap"></a></dt>

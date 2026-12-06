@@ -21,7 +21,7 @@ so the result is directly comparable to a grid search."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -215,7 +215,9 @@ near-identical set. When a column is dropped, <code>bounds</code> and
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Further arguments passed to <code><a href="BRIERi.eta.html">BRIERi.eta</a></code>, for example
 <code>penalty</code>, <code>alpha</code>, <code>gamma</code>, <code>penalty.factor</code>,
-<code>nlambda</code>, or <code>eps</code>.</p></dd>
+<code>nlambda</code>, <code>eps</code>, or <code>std.model</code>. With
+<code>std.model = TRUE</code> each fit is scored as a standardized model, so
+<code>X.val</code> (and <code>y.val</code> for a gaussian outcome) must be standardized.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -225,7 +227,9 @@ It carries the usual selection fields (<code>eta.min</code>, <code>lambda.min</c
 <code>eta.lambda</code>, <code>res</code>, <code>eta.grid</code>) built from the evaluated
 points sorted by eta, so <code>coef</code>, <code>predict</code> and the <code>plot.*</code>
 functions work on it directly. The extra <code>bopt</code> element records the
-search: bounds, settings, optimizer history, and any failed evaluations.</p>
+search: bounds, settings, optimizer history, and any failed evaluations.
+<code>std.model</code> records whether the coefficients are on the standardized
+scale.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

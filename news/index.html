@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -52,6 +52,34 @@
 
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.9.0" id="brier-190">BRIER 1.9.0<a class="anchor" aria-label="anchor" href="#brier-190"></a></h2>
+<div class="section level3">
+<h3 id="new-features-1-9-0">New features<a class="anchor" aria-label="anchor" href="#new-features-1-9-0"></a></h3>
+<ul><li>
+<code>std.model</code>: <code><a href="../reference/BRIERi.html">BRIERi()</a></code>, <code><a href="../reference/BRIERi.eta.html">BRIERi.eta()</a></code>, <code><a href="../reference/BRIERfull.html">BRIERfull()</a></code> and <code><a href="../reference/BRIERfull.bopt.html">BRIERfull.bopt()</a></code> take <code>std.model = TRUE</code> to return the standardized model: coefficients per SD of each column of X and, for a gaussian outcome, per SD of y, with an intercept row in every family. <code><a href="../reference/BRIERi.cv.html">BRIERi.cv()</a></code> and <code><a href="../reference/BRIERi.bopt.html">BRIERi.bopt()</a></code> take it through <code>...</code>. The moments are returned (<code>std.center</code>, <code>std.scale</code>, <code>std.y.center</code>, <code>std.y.scale</code>). Only the coefficients change: lambda, the deviance, <code>k</code>, <code>df</code> and the information criteria stay on the data’s scale, so the selection is the same as with the default model. A BRIERfull fit is standardized by the target cohort’s own moments, the same for every eta.
+<ul><li>
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>, the selection functions and the <code>plot.*()</code> functions then expect X (and y for a gaussian outcome) standardized by its own moments, and warn when the data do not look standardized. <code><a href="../reference/plot.box.html">plot.box()</a></code> puts the external model on the fit’s standardized scale.</li>
+<li>
+<code>predict(type = "vars")</code> reads the active set on the data’s scale, so it agrees with <code>type = "nvars"</code>.</li>
+<li>
+<code><a href="../reference/screenExternals.html">screenExternals()</a></code> refuses a BRIERi fit made with <code>std.model = TRUE</code>: screen against the default fit.</li>
+</ul></li>
+<li>
+<code><a href="../reference/combineEta.html">combineEta()</a></code> joins fits of the same data and settings made on different eta grids into one untuned fit, as if the union grid had been fitted at once (for example, widening a grid whose selection sat at its top). Every fitter records an <code>input.signature</code>, and fits whose inputs differ are an error by default. <code><a href="../reference/subsetEta.html">subsetEta()</a></code> on a combined fit recomputes <code>rectangular</code> and drops <code>combined.from</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="changes-that-alter-results-of-earlier-code-1-9-0">Changes that alter results of earlier code<a class="anchor" aria-label="anchor" href="#changes-that-alter-results-of-earlier-code-1-9-0"></a></h3>
+<ul><li>
+<code><a href="../reference/BRIERi.eta.html">BRIERi.eta()</a></code> (and so <code><a href="../reference/BRIERi.html">BRIERi()</a></code>, <code><a href="../reference/BRIERi.cv.html">BRIERi.cv()</a></code>, <code><a href="../reference/BRIERfull.html">BRIERfull()</a></code> and the <code>*.bopt()</code> functions): when X has a constant column, the coefficients of every later column were rescaled by the SD of the column next to it, and the last coefficient and the intercept came out <code>NA</code>. Fits with no constant column are unchanged.</li>
+<li>
+<code><a href="../reference/BRIERi.html">BRIERi()</a></code>, <code><a href="../reference/BRIERi.eta.html">BRIERi.eta()</a></code>, <code><a href="../reference/BRIERi.cv.html">BRIERi.cv()</a></code>, <code><a href="../reference/BRIERfull.html">BRIERfull()</a></code> and the <code>*.bopt()</code> functions: a binomial <code>y</code> coded other than 0/1 (for example 1/2, or “case”/“control”) is converted as the message says, instead of stopping with “argument is of length zero”. An X whose columns are all constant stops with a message naming the cause.</li>
+<li>
+<code><a href="../reference/BRIERs.selection.html">BRIERs.selection()</a></code> and <code><a href="../reference/BRIERs.bopt.html">BRIERs.bopt()</a></code> check that <code>y.val</code> looks standardized only under <code>"gaussian.mspe"</code>: <code>"gaussian.rsq"</code> does not depend on the scale of <code>y.val</code>.</li>
+<li>
+<code><a href="../reference/BRIERfull.html">BRIERfull()</a></code> and <code><a href="../reference/BRIERfull.bopt.html">BRIERfull.bopt()</a></code>: weights passed through <code>...</code> were silently replaced by the cohort weights; they are now dropped with a warning.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.8.0" id="brier-180">BRIER 1.8.0<a class="anchor" aria-label="anchor" href="#brier-180"></a></h2>
 <div class="section level3">

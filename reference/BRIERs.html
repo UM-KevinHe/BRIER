@@ -21,7 +21,7 @@ lambda is selected over a regularisation path."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -241,6 +241,11 @@ methods.</p></dd>
 <dt>external.pca</dt>
 <dd><p>Always <code>NULL</code>. Retained so that objects written
 before the PCstacking option was removed still read back.</p></dd>
+
+<dt>input.signature</dt>
+<dd><p>Fingerprints of the inputs and the settings, used by
+<code><a href="combineEta.html">combineEta</a></code> to check that fits share everything but the eta
+grid.</p></dd>
 
 
 </dl></div>

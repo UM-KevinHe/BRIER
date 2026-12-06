@@ -19,7 +19,7 @@ is the target-only model of the same fit, with its own best lambda."></head><bod
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -102,7 +102,10 @@ Default <code>0.01</code>.</p></dd>
 <code>eta.grid</code>, <code>eta.list</code> and (if tuned) <code>eta.lambda</code>,
 <code>eta.min</code>, <code>eta.min.index</code>, <code>lambda.min</code>,
 <code>lambda.min.index</code> restricted and re-indexed, and <code>eta.subset</code>
-recording the rows of the original grid that were kept.</p>
+recording the rows of the original grid that were kept. For a
+<code><a href="combineEta.html">combineEta</a></code> result, <code>rectangular</code> is recomputed for the
+kept rows (<code>eta.list</code> is <code>NULL</code> when they do not form a full
+grid) and <code>combined.from</code> is dropped.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

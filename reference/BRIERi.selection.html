@@ -17,7 +17,7 @@ training data, or held-out validation data."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -100,7 +100,10 @@ training data, or held-out validation data.</p>
 
 <dt id="arg-x-val">X.val<a class="anchor" aria-label="anchor" href="#arg-x-val"></a></dt>
 <dd><p>A numeric matrix of validation predictors (n_val x p).
-Required for validation criteria.</p></dd>
+Required for validation criteria.
+For a fit made with <code>std.model = TRUE</code>, pass X.val standardized by its
+own moments, and y.val too for a gaussian outcome; a warning is given when
+they clearly are not.</p></dd>
 
 
 <dt id="arg-y-val">y.val<a class="anchor" aria-label="anchor" href="#arg-y-val"></a></dt>

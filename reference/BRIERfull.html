@@ -17,7 +17,7 @@ assigned per-cohort weights (eta) which are tuned over a user-specified grid."><
 
     <a class="navbar-brand me-2" href="../index.html">BRIER</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -74,7 +74,8 @@ assigned per-cohort weights (eta) which are tuned over a user-specified grid.</p
 <span>  <span class="va">...</span>,</span>
 <span>  trace <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  ncores <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fu">parallel</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/parallel/detectCores.html" class="external-link">detectCores</a></span><span class="op">(</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span>,</span>
-<span>  parallel <span class="op">=</span> <span class="op">(</span><span class="va">ncores</span> <span class="op">&gt;</span> <span class="fl">1L</span><span class="op">)</span></span>
+<span>  parallel <span class="op">=</span> <span class="op">(</span><span class="va">ncores</span> <span class="op">&gt;</span> <span class="fl">1L</span><span class="op">)</span>,</span>
+<span>  std.model <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -125,6 +126,22 @@ all external cohorts with a warning.</p></dd>
 <dd><p>Logical. If TRUE and on a non-Windows platform, fits the eta
 grid in parallel using <code><a href="https://rdrr.io/r/parallel/mclapply.html" class="external-link">parallel::mclapply</a></code>.</p></dd>
 
+
+<dt id="arg-std-model">std.model<a class="anchor" aria-label="anchor" href="#arg-std-model"></a></dt>
+<dd><p>Logical. <code>FALSE</code> (default): coefficients on the scale
+of the X and y passed in. <code>TRUE</code>: the standardized model on the TARGET
+cohort's scale, coefficients per SD of each column over the target cohort
+(cohort 0, its own mean and SD, not the pooled weighted moments the fit uses
+internally, which change with eta) with an intercept row in every family.
+For a gaussian outcome y is standardized too, by the target cohort's own
+mean and SD. <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and <code><a href="BRIERfull.selection.html">BRIERfull.selection</a></code> then
+expect target X standardized the same way, each set by its own moments, and
+y.val too for a gaussian outcome. The moments are stored on each fit as
+<code>std.center</code>, <code>std.scale</code>, <code>std.y.center</code> and
+<code>std.y.scale</code>. A column that is constant in the target cohort and
+varies in an external cohort has no scale in the target: its standardized
+coefficient is 0, with a warning.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -151,6 +168,13 @@ grid in parallel using <code><a href="https://rdrr.io/r/parallel/mclapply.html" 
 
 <dt>null.dev</dt>
 <dd><p>The null deviance computed on the target cohort only.</p></dd>
+
+<dt>std.model</dt>
+<dd><p>Whether the coefficients are on the standardized scale.</p></dd>
+
+<dt>input.signature</dt>
+<dd><p>Fingerprints of the inputs and the settings, used by
+<code><a href="combineEta.html">combineEta</a></code>.</p></dd>
 
 
 </dl></div>
