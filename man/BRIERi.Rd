@@ -18,7 +18,8 @@ BRIERi(
   parallel = (ncores > 1L),
   pca.var = 0.8,
   dedup.cor = 0.9,
-  ssr = TRUE
+  ssr = TRUE,
+  std.model = FALSE
 )
 }
 \arguments{
@@ -86,6 +87,16 @@ screens variables with the strong rule at each lambda and repairs any
 violation by a KKT check; \code{FALSE} fits without screening. The solutions
 agree up to the convergence tolerance for the LASSO and the elastic net,
 while MCP and SCAD may reach a different stationary point.}
+
+\item{std.model}{Logical. \code{FALSE} (default): coefficients on the scale
+of the X and y passed in. \code{TRUE}: the standardized model, coefficients
+per SD of each column of the training X (its own mean and SD) and, for a
+gaussian outcome, per SD of y, with an intercept row in every family;
+\code{predict()} then expects X standardized the same way, each set by its
+own moments, and for a gaussian outcome returns the standardized outcome.
+The deviance and lambda stay on the original scale, so do \code{y.var} and
+the information criteria in \code{\link{BRIERi.selection}}.
+See \code{\link{BRIERi.eta}}.}
 }
 \value{
 An object of class \code{"BRIER"} containing:
@@ -110,6 +121,9 @@ effective number of external models (\code{penalty}, \code{df}).
 \code{NULL} for other methods.}
 \item{external.pca}{Always \code{NULL}. Retained so that objects written
 before the PCstacking option was removed still read back.}
+\item{std.model}{Whether the coefficients are on the standardized scale.}
+\item{input.signature}{Fingerprints of the inputs and the settings, used by
+\code{\link{combineEta}} to check that fits can be combined.}
 }
 }
 \description{

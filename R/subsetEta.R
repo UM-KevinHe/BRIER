@@ -36,7 +36,10 @@
 #'   \code{eta.grid}, \code{eta.list} and (if tuned) \code{eta.lambda},
 #'   \code{eta.min}, \code{eta.min.index}, \code{lambda.min},
 #'   \code{lambda.min.index} restricted and re-indexed, and \code{eta.subset}
-#'   recording the rows of the original grid that were kept.
+#'   recording the rows of the original grid that were kept. For a
+#'   \code{\link{combineEta}} result, \code{rectangular} is recomputed for the
+#'   kept rows (\code{eta.list} is \code{NULL} when they do not form a full
+#'   grid) and \code{combined.from} is dropped.
 #'
 #' @seealso \code{\link{predict.BRIER}}, \code{\link{coef.BRIER}},
 #'   \code{\link{BRIERi.selection}}, \code{\link{BRIERs.selection}}
@@ -89,6 +92,14 @@ subsetEta <- function(object, eta = NULL, which.eta = NULL, tol = 1e-2) {
     lapply(seq_len(ncol(out$eta.grid)), function(j) unique(out$eta.grid[, j]))
   }
   out$eta.subset <- if (!is.null(object$eta.subset)) object$eta.subset[idx] else idx
+  # A combineEta result: the kept rows may form a different layout, and the grids of
+  # the inputs no longer describe the object
+  if (!is.null(object$rectangular)) {
+    lay <- .grid_layout(out$eta.grid)
+    out$rectangular <- lay$rectangular
+    out$eta.list <- if (lay$rectangular) lay$axes else NULL
+    out$combined.from <- NULL
+  }
 
   # A tuned object: keep each kept eta's own best lambda, and re-select the best eta
   # among them by the criterion the selection used (eta.lambda$measure.min, lower is

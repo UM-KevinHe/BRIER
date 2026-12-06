@@ -116,6 +116,9 @@ external models (\code{penalty}, \code{df}). \code{NULL} for other
 methods.}
 \item{external.pca}{Always \code{NULL}. Retained so that objects written
 before the PCstacking option was removed still read back.}
+\item{input.signature}{Fingerprints of the inputs and the settings, used by
+\code{\link{combineEta}} to check that fits share everything but the eta
+grid.}
 }
 }
 \description{

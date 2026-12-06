@@ -25,7 +25,10 @@ An object of the same class as \code{object}, with \code{res},
 \code{eta.grid}, \code{eta.list} and (if tuned) \code{eta.lambda},
 \code{eta.min}, \code{eta.min.index}, \code{lambda.min},
 \code{lambda.min.index} restricted and re-indexed, and \code{eta.subset}
-recording the rows of the original grid that were kept.
+recording the rows of the original grid that were kept. For a
+\code{\link{combineEta}} result, \code{rectangular} is recomputed for the
+kept rows (\code{eta.list} is \code{NULL} when they do not form a full
+grid) and \code{combined.from} is dropped.
 }
 \description{
 Returns the same kind of object, restricted to the requested rows of the eta

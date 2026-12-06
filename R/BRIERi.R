@@ -56,6 +56,15 @@
 #'   violation by a KKT check; \code{FALSE} fits without screening. The solutions
 #'   agree up to the convergence tolerance for the LASSO and the elastic net,
 #'   while MCP and SCAD may reach a different stationary point.
+#' @param std.model Logical. \code{FALSE} (default): coefficients on the scale
+#'   of the X and y passed in. \code{TRUE}: the standardized model, coefficients
+#'   per SD of each column of the training X (its own mean and SD) and, for a
+#'   gaussian outcome, per SD of y, with an intercept row in every family;
+#'   \code{predict()} then expects X standardized the same way, each set by its
+#'   own moments, and for a gaussian outcome returns the standardized outcome.
+#'   The deviance and lambda stay on the original scale, so do \code{y.var} and
+#'   the information criteria in \code{\link{BRIERi.selection}}.
+#'   See \code{\link{BRIERi.eta}}.
 #'
 #' @return An object of class \code{"BRIER"} containing:
 #' \describe{
@@ -79,6 +88,9 @@
 #'     \code{NULL} for other methods.}
 #'   \item{external.pca}{Always \code{NULL}. Retained so that objects written
 #'     before the PCstacking option was removed still read back.}
+#'   \item{std.model}{Whether the coefficients are on the standardized scale.}
+#'   \item{input.signature}{Fingerprints of the inputs and the settings, used by
+#'     \code{\link{combineEta}} to check that fits can be combined.}
 #' }
 #'
 #' @seealso \code{\link{BRIERi.eta}}, \code{\link{BRIERi.cv}},
@@ -118,11 +130,24 @@ BRIERi = function(
   parallel = (ncores > 1L),
   pca.var = 0.8,
   dedup.cor = 0.9,
-  ssr = TRUE
+  ssr = TRUE,
+  std.model = FALSE
 ){
 
   family <- match.arg(family)
   multi.method <- match.arg(multi.method)
+  if (!is.logical(std.model) || length(std.model) != 1L || is.na(std.model)) {
+    stop("std.model must be TRUE or FALSE.", call. = FALSE)
+  }
+  # std.model comes after '...', so an abbreviation (std = TRUE) would reach BRIERi.eta
+  # through '...' and clash with the value set here
+  if (!is.null(.dots_std_model(list(...))$std.model)) {
+    stop(
+      "std.model is an argument of BRIERi: give it by its full name, ",
+      "std.model = TRUE or FALSE.",
+      call. = FALSE
+    )
+  }
 
   # -- Validation of response y --
 
@@ -138,7 +163,7 @@ BRIERi = function(
     if (length(tab) > 2) { stop("Attemping to use family = 'binomial' with non-binary data", call. = FALSE) }
     if (!identical(names(tab), c("0", "1"))) {
       message(paste0("Logistic regression modeling Pr(y = ", names(tab)[2], ")"))
-      y <- as.double(as.character(y) == names(tab)[2])
+      y <- matrix(as.double(as.character(y) == names(tab)[2]), ncol = 1)
     } 
   }
 
@@ -171,6 +196,23 @@ BRIERi = function(
   beta.external <- as.matrix(beta.external)
   if (any(is.na(beta.external))) { stop("Missing data (NA's) detected in beta.external.", call. = FALSE) }
   if (nrow(beta.external) != ncol(X) + 1) { stop("The dimension of external beta and X does not match. Please include intercept.") }
+
+  ## The input signature (combineEta): everything that changes the model but the eta grid.
+  input.signature <- .input_signature(
+    module = "BRIERi",
+    data = list(X = X, y = y, beta.external = beta.external),
+    settings = c(
+      list(
+        family = family,
+        multi.method = multi.method,
+        optim.args = optim.args,
+        dedup.cor = dedup.cor,
+        ssr = ssr,
+        std.model = std.model
+      ),
+      .resolved_dots(BRIERi.eta, list(...), list(X = X), own = c("ssr", "std.model"))
+    )
+  )
 
   ## Redundant sources go first, before M is read off anywhere: a repeated model
   ## cannot add information, and it only doubles the eta grid under "ind" and
@@ -219,6 +261,7 @@ BRIERi = function(
   fit.args$family <- family 
   fit.args$y.external <- y.external
   fit.args$ssr <- ssr
+  fit.args$std.model <- std.model
 
   ## Calculate null deviance
   penalty.factor <- if (!is.null(fit.args$penalty.factor)) {
@@ -266,7 +309,9 @@ BRIERi = function(
     M = M,
     external.dedup = if (dedup$applied) dedup else NULL,
     external.pca = ext$external.pca,
-    stack          = ext$stack
+    stack          = ext$stack,
+    std.model      = std.model,
+    input.signature = input.signature
   )
   class(out) <- "BRIER"
   out
@@ -317,6 +362,26 @@ BRIERi = function(
 #'   violation by a KKT check; \code{FALSE} fits without screening. The solutions
 #'   agree up to the convergence tolerance for the LASSO and the elastic net,
 #'   while MCP and SCAD may reach a different stationary point.
+#' @param std.model Logical. \code{FALSE} (default) returns the coefficients on
+#'   the scale of the X and y passed in, as before. \code{TRUE} returns the same
+#'   model on the standardized scale: coefficients per SD of each column of X
+#'   (the column standardized by its own weighted mean and SD over these
+#'   observations), with an intercept row in every family. For a gaussian
+#'   outcome y is standardized too (its own weighted mean and SD over these
+#'   observations), so the coefficients are per SD of y and \code{predict()}
+#'   returns the standardized outcome; a binomial or poisson outcome is left as
+#'   it is. \code{predict()} and the selection functions then expect X
+#'   standardized the same way, each set by its own moments, and y.val too for
+#'   a gaussian outcome. The moments are returned as \code{std.center},
+#'   \code{std.scale}, \code{std.y.center} and \code{std.y.scale} (0 and 1
+#'   when y is not rescaled), so the original scale can be recovered. A constant
+#'   column has coefficient 0, as in the default model, its mean as
+#'   \code{std.center} and scale 0 (nothing to divide by). Only the coefficients
+#'   change: lambda, the deviance, k, df, \code{linear.predictor}, \code{y} and
+#'   \code{y.external} stay on the scale of the data passed in, so a direct fit
+#'   of standardized data matches at lambda / \code{std.y.scale}, and the
+#'   information criteria (and their \code{y.var}) stay on the original y
+#'   scale.
 #'
 #' @return An object of class \code{"BRIER.eta"} containing model specification,
 #'   coefficients, fit statistics, and data.
@@ -333,12 +398,16 @@ BRIERi.eta = function(
   lambda, nlambda = 100, lambda.min = { if (nrow(X) > ncol(X)) 1e-4 else .05 }, log.lambda = TRUE, 
   max.iter = 1e6, eps = 1e-4, nvar.max = NULL, returnX = FALSE,
   df.method = c("active", "divergence", "lqa"),
-  ssr = TRUE
+  ssr = TRUE,
+  std.model = FALSE
 ){
 
   family <- match.arg(family)
   penalty <- match.arg(penalty)
   df.method <- match.arg(df.method)
+  if (!is.logical(std.model) || length(std.model) != 1L || is.na(std.model)) {
+    stop("std.model must be TRUE or FALSE.", call. = FALSE)
+  }
 
   # -- Validation of y --
   if (is.data.frame(y)){ y <- as.matrix(y) }
@@ -350,7 +419,7 @@ BRIERi.eta = function(
     if (length(tab) > 2) stop("Attemping to use family = 'binomial' with non-binary data", call. = FALSE)
     if (!identical(names(tab), c("0", "1"))) {
       message(paste0("Logistic regression modeling Pr(y = ", names(tab)[2], ")"))
-      y <- as.double(as.character(y) == names(tab)[2])
+      y <- matrix(as.double(as.character(y) == names(tab)[2]), ncol = 1)
     } 
   } ## Convert fuzzy binomial data
   if (typeof(y) != "double") {
@@ -400,6 +469,20 @@ BRIERi.eta = function(
   weights <- weights[weights != 0]
   weights <- weights / sum(weights)
 
+  # -- std.model: a gaussian y is standardized by its weighted moments over these rows;
+  #    checked here, before the path is fitted. Relative tolerance: the SD of a constant
+  #    y computed in floating point is rounding, not exactly 0. --
+  std.y.center <- 0
+  std.y.scale <- 1
+  if (std.model && family == "gaussian") {
+    std.y.center <- sum(weights * y)
+    std.y.scale <- sqrt(sum(weights * (y - std.y.center)^2))
+    if (!is.finite(std.y.scale) ||
+        std.y.scale <= sqrt(.Machine$double.eps) * max(1, abs(std.y.center))) {
+      stop("std.model = TRUE needs a y that varies.", call. = FALSE)
+    }
+  }
+
   # -- Checking penalty factor --
   if (!is.double(penalty.factor)) { penalty.factor <- as.double(penalty.factor) }
   if (any(is.na(penalty.factor))) { stop("Missing data (NA's) detected in penalty.factor.", call. = FALSE) }
@@ -431,6 +514,13 @@ BRIERi.eta = function(
   XX.list <- newData(X, y, eta, y.external, weights, family, penalty.factor)
   n <- nrow(XX.list$std.X)
   p <- ncol(XX.list$std.X)
+  if (p == 0L) {
+    stop(
+      "Every column of X is constant over the observations with nonzero weight, ",
+      "so there is nothing to fit.",
+      call. = FALSE
+    )
+  }
   if (is.null(nvar.max)) nvar.max <- p
 
   # -- Main algorithm BRIERi.eta  --
@@ -513,10 +603,13 @@ BRIERi.eta = function(
   }
 
   # -- Unstandardize --
+  # newData() returns center and scale for the kept (non-constant) columns only, in
+  # kept order: use them as they are. Indexing them by nz again shifted the scale of
+  # every column after a dropped one and gave NA for the last column and the intercept.
   beta <- matrix(0, nrow = (ncol(X) + 1), ncol = length(lambda))
-  bb <- b/XX.list$scale[XX.list$nz]
+  bb <- b/as.numeric(XX.list$scale)
   beta[XX.list$nz+1, ] <- bb
-  beta[1, ] <- b0 - as.vector(crossprod(XX.list$center[XX.list$nz], bb))
+  beta[1, ] <- b0 - as.vector(crossprod(as.numeric(XX.list$center), bb))
   varname <- c("Intercept", initial.colnames)
   dimnames(beta) <- list(varname, round(lambda, digits = 4))
 
@@ -529,6 +622,21 @@ BRIERi.eta = function(
   # -- Degree of freedom --
   k <- colSums(abs(beta) >= 1e-8) 
   df <- df + 1
+
+  # -- Standardized model (std.model = TRUE): the same linear predictor on the scale
+  #    the path was solved on. After the deviance and k, which must not depend on it
+  #    (k feeds the information criteria). --
+  if (std.model) {
+    # every column's weighted mean (weights sum to 1 here), a constant column's too, as
+    # BRIERfull stores it; scale 0 marks a column with no scale (coefficient 0)
+    std.center <- as.numeric(crossprod(X, weights))
+    std.scale <- rep(0, ncol(X))
+    std.center[XX.list$nz] <- XX.list$center
+    std.scale[XX.list$nz] <- XX.list$scale
+    # a gaussian outcome is standardized too, by the same weighted moments as X (set
+    # and checked above); other families keep y as it is (center 0, scale 1)
+    beta <- .std_beta(beta, std.center, std.scale, std.y.center, std.y.scale)
+  }
 
   out <- list(
     # Model Specification
@@ -558,8 +666,15 @@ BRIERi.eta = function(
     y = y,
     y.tilde = XX.list$y.tilde,
     y.external = XX.list$y.external,
-    weights = weights
+    weights = weights,
+    std.model = std.model
   )
+  if (std.model) {
+    out$std.center <- std.center
+    out$std.scale <- std.scale
+    out$std.y.center <- std.y.center
+    out$std.y.scale <- std.y.scale
+  }
   if (returnX){
     out$XX.list <- XX.list
   }

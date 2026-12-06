@@ -44,7 +44,10 @@ Ignored with a warning for binomial and Poisson criteria.}
 
 \item{standardize.data}{Logical. If TRUE, the design matrix \code{X} is
 standardized to columns with mean 0 and variance 1. The phenotype is
-also standardized for Gaussian criteria.}
+also standardized for Gaussian criteria. Use \code{TRUE} for a standardized model
+(\code{std.model = TRUE}) unless the data are standardized already; with
+\code{FALSE} the data are checked once and a warning is given when they do
+not look standardized.}
 
 \item{bootstrap.size}{Integer. Sample size for each bootstrap subsample.
 Defaults to \code{floor(0.8 * nrow(X))}.}

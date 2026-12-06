@@ -46,7 +46,10 @@ models: "ind", "PCA", "stacking", "stacking.c", or "stacking.r". See
 \item{optim.args}{A list of arguments passed to \code{optim()} when using
 stacking with binomial or Poisson families.}
 
-\item{...}{Additional arguments passed to \code{BRIERi.eta}.}
+\item{...}{Additional arguments passed to \code{BRIERi.eta}. With
+\code{std.model = TRUE} the full-data fits report standardized coefficients;
+the folds are always fitted on the data's scale, so \code{cve} and
+\code{lambda} stay on that scale.}
 
 \item{nfolds}{Integer. Number of CV folds.}
 
@@ -91,6 +94,7 @@ An object of class \code{c("BRIER.cv", "BRIER")} containing:
 \item{lambda.min}{The lambda value minimising cve at \code{eta.min}.}
 \item{lambda.min.index}{The corresponding lambda index.}
 \item{eta.lambda}{A data.frame summarising the optimal lambda per eta.}
+\item{std.model}{Whether the coefficients are on the standardized scale.}
 }
 }
 \description{

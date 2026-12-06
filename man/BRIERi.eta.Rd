@@ -28,7 +28,8 @@ BRIERi.eta(
   nvar.max = NULL,
   returnX = FALSE,
   df.method = c("active", "divergence", "lqa"),
-  ssr = TRUE
+  ssr = TRUE,
+  std.model = FALSE
 )
 }
 \arguments{
@@ -87,6 +88,27 @@ screens variables with the strong rule at each lambda and repairs any
 violation by a KKT check; \code{FALSE} fits without screening. The solutions
 agree up to the convergence tolerance for the LASSO and the elastic net,
 while MCP and SCAD may reach a different stationary point.}
+
+\item{std.model}{Logical. \code{FALSE} (default) returns the coefficients on
+the scale of the X and y passed in, as before. \code{TRUE} returns the same
+model on the standardized scale: coefficients per SD of each column of X
+(the column standardized by its own weighted mean and SD over these
+observations), with an intercept row in every family. For a gaussian
+outcome y is standardized too (its own weighted mean and SD over these
+observations), so the coefficients are per SD of y and \code{predict()}
+returns the standardized outcome; a binomial or poisson outcome is left as
+it is. \code{predict()} and the selection functions then expect X
+standardized the same way, each set by its own moments, and y.val too for
+a gaussian outcome. The moments are returned as \code{std.center},
+\code{std.scale}, \code{std.y.center} and \code{std.y.scale} (0 and 1
+when y is not rescaled), so the original scale can be recovered. A constant
+column has coefficient 0, as in the default model, its mean as
+\code{std.center} and scale 0 (nothing to divide by). Only the coefficients
+change: lambda, the deviance, k, df, \code{linear.predictor}, \code{y} and
+\code{y.external} stay on the scale of the data passed in, so a direct fit
+of standardized data matches at lambda / \code{std.y.scale}, and the
+information criteria (and their \code{y.var}) stay on the original y
+scale.}
 }
 \value{
 An object of class \code{"BRIER.eta"} containing model specification,

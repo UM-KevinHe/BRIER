@@ -24,7 +24,9 @@
 \item \code{"link"}: linear predictor on the link scale.
 \item \code{"response"}: prediction on the response scale (after inverse link).
 \item \code{"coefficients"}: extract coefficients (delegates to \code{coef.BRIER.eta}).
-\item \code{"vars"}: indices of selected variables at each lambda.
+\item \code{"vars"}: indices of selected variables at each lambda, read
+on the data's scale for a standardized model (\code{std.model = TRUE}),
+so they agree with \code{"nvars"}.
 \item \code{"nvars"}: number of selected variables at each lambda.
 }}
 

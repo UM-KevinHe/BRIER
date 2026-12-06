@@ -65,7 +65,10 @@
 #'   standardized to columns with mean 0 and variance 1. The phenotype is
 #'   also standardized when \code{criteria} corresponds to a Gaussian
 #'   outcome; for binomial and Poisson criteria, y-standardization is skipped
-#'   with a warning.
+#'   with a warning. Use \code{TRUE} for a standardized model
+#'   (\code{std.model = TRUE}) unless the data are standardized already; with
+#'   \code{FALSE} the data are checked once and a warning is given when they do
+#'   not look standardized.
 #' @param bootstrap Logical. If TRUE, evaluates the criterion over
 #'   \code{bootstrap.n} bootstrap subsamples of the testing set. Confounder
 #'   adjustment, if requested, is refit within each subsample. Ignored in
@@ -272,6 +275,11 @@ plot.eta <- function(
     )
   }
 
+  .check_std_model_plot(
+    object, X, covar.data, pheno.name, adjust.covar,
+    standardize.data, standardize.y, criteria
+  )
+
   n.eta <- nrow(object$eta.grid)
 
   # ----- Helper: evaluate metric for a given subset of rows -----
@@ -427,7 +435,10 @@ plot.eta <- function(
 #'   Ignored with a warning for binomial and Poisson criteria.
 #' @param standardize.data Logical. If TRUE, the design matrix \code{X} is
 #'   standardized to columns with mean 0 and variance 1. The phenotype is
-#'   also standardized for Gaussian criteria.
+#'   also standardized for Gaussian criteria. Use \code{TRUE} for a standardized model
+#'   (\code{std.model = TRUE}) unless the data are standardized already; with
+#'   \code{FALSE} the data are checked once and a warning is given when they do
+#'   not look standardized.
 #' @param bootstrap.size Integer. Sample size for each bootstrap subsample.
 #'   Defaults to \code{floor(0.8 * nrow(X))}.
 #' @param bootstrap.n Integer. Number of bootstrap replicates. Defaults to 100.
@@ -567,6 +578,11 @@ plot.box <- function(
   }
 
   # -- Locate the eta = 0 row in the grid for the baseline --
+  .check_std_model_plot(
+    object, X, covar.data, pheno.name, adjust.covar,
+    standardize.data, standardize.y, criteria
+  )
+
   eta.grid <- object$eta.grid
   zero.row <- which(rowSums(abs(eta.grid)) < 1e-10)
   if (length(zero.row) == 0) {
@@ -596,6 +612,13 @@ plot.box <- function(
     has.intercept <- FALSE
   } else {
     stop("beta.external dimensions do not match X.", call. = FALSE)
+  }
+  # a standardized model (std.model = TRUE) is applied to standardized X: the
+  # external, on the data's scale, is put on the fit's standardized scale with the
+  # moments the fit used, so it is scored on the same footing
+  if (has.intercept && .is_std_model(object)) {
+    f <- object$res[[1]]
+    be <- .std_beta(be, f$std.center, f$std.scale, f$std.y.center, f$std.y.scale)
   }
   M <- ncol(be)
   model.labels <- c(
@@ -748,7 +771,10 @@ plot.box <- function(
 #'   Ignored with a warning for binomial and Poisson criteria.
 #' @param standardize.data Logical. If TRUE, the design matrix \code{X} is
 #'   standardized per bootstrap subsample; the phenotype is also
-#'   standardized for Gaussian criteria.
+#'   standardized for Gaussian criteria. Use \code{TRUE} for a standardized model
+#'   (\code{std.model = TRUE}) unless the data are standardized already; with
+#'   \code{FALSE} the data are checked once and a warning is given when they do
+#'   not look standardized.
 #' @param n.top Integer. Number of top predictors to display, ranked by
 #'   selection frequency. Defaults to 20.
 #' @param replications Integer. Number of bootstrap replications. Defaults
@@ -917,6 +943,11 @@ plot.importance <- function(
 
   if (!is.null(seed)) { set.seed(seed) }
 
+  .check_std_model_plot(
+    object, X, covar.data, pheno.name, adjust.covar,
+    standardize.data, standardize.y, criteria
+  )
+
   selection.mat <- matrix(FALSE, nrow = replications, ncol = p)
   colnames(selection.mat) <- var.names
 
@@ -933,9 +964,19 @@ plot.importance <- function(
     )
 
     # Re-run selection on the bootstrap subsample
-    sel.b <- BRIERi.selection(
-      object, criteria = criteria,
-      X.val = X.b, y.val = y.b
+    # the scale of the data was checked once above, not per replicate
+    sel.b <- withCallingHandlers(
+      BRIERi.selection(
+        object,
+        criteria = criteria,
+        X.val = X.b,
+        y.val = y.b
+      ),
+      warning = function(w) {
+        if (grepl("does not look standardized", conditionMessage(w))) {
+          invokeRestart("muffleWarning")
+        }
+      }
     )
 
     # Extract coefficients at the bootstrap-selected (eta*, lambda*)
@@ -984,6 +1025,21 @@ plot.importance <- function(
     summary.df    = summary.df,
     selection.mat = selection.mat
   )
+}
+
+
+# -- Internal helper: a standardized model (std.model = TRUE) needs standardized
+#    data. With standardize.data = TRUE the plots standardize every subset
+#    themselves; otherwise the data are checked once, here. --
+
+.check_std_model_plot <- function(object, X, covar.data, pheno.name, adjust.covar,
+                                  standardize.data, standardize.y, criteria) {
+  if (isTRUE(standardize.data) || !.is_std_model(object)) return(invisible(NULL))
+  y <- resolve_y_subset(
+    covar.data, seq_len(nrow(X)), pheno.name, adjust.covar,
+    standardize = standardize.y
+  )
+  .warn_val_scale(X, y, criteria, module = "std.model")
 }
 
 

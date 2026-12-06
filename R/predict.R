@@ -55,7 +55,9 @@ coef.BRIER.eta <- function(object, lambda = NULL, which = seq_along(object$lambd
 #'     \item \code{"link"}: linear predictor on the link scale.
 #'     \item \code{"response"}: prediction on the response scale (after inverse link).
 #'     \item \code{"coefficients"}: extract coefficients (delegates to \code{coef.BRIER.eta}).
-#'     \item \code{"vars"}: indices of selected variables at each lambda.
+#'     \item \code{"vars"}: indices of selected variables at each lambda, read
+#'       on the data's scale for a standardized model (\code{std.model = TRUE}),
+#'       so they agree with \code{"nvars"}.
 #'     \item \code{"nvars"}: number of selected variables at each lambda.
 #'   }
 #' @param lambda Optional numeric vector of lambda values for prediction.
@@ -85,7 +87,17 @@ predict.BRIER.eta <- function(
 
   if (type == "coefficients") return(beta)
   if (type == "nvars")        return(object$k[which])
-  if (type == "vars")         return(drop(apply(abs(beta) >= 1e-8, 2, base::which)))
+  if (type == "vars") {
+    # the active set is read on the data's scale, the scale k (nvars) is counted on
+    b.data <- beta
+    if (isTRUE(object$std.model)) {
+      b.data <- .unstd_beta(
+        beta, object$std.center, object$std.scale,
+        object$std.y.center, object$std.y.scale
+      )
+    }
+    return(drop(apply(abs(b.data) >= 1e-8, 2, base::which)))
+  }
 
   # all remaining types need X
   if (missing(X) || is.null(X)) {
@@ -241,7 +253,9 @@ coef.BRIER <- function(
 #' @param X A numeric matrix of predictors, used as given. For a
 #'   \code{\link{BRIERs}} model, which is on the standardized scale and has no
 #'   intercept, standardize the predictors of the set by that set's own means
-#'   and standard deviations first.
+#'   and standard deviations first. The same holds for a standardized model
+#'   (\code{std.model = TRUE} in \code{\link{BRIERi}} or \code{\link{BRIERfull}}),
+#'   which then predicts the standardized outcome for a gaussian family.
 #' @param eta Optional matrix of eta combinations to look up in
 #'   \code{object$eta.grid} (each row matched to the nearest fitted eta within a
 #'   relative tolerance of 1 percent; see \code{\link{subsetEta}}). If \code{NULL}

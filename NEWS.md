@@ -1,3 +1,43 @@
+# BRIER (development version)
+
+## New features
+
+* `std.model`: `BRIERi()`, `BRIERi.eta()`, `BRIERfull()` and `BRIERfull.bopt()` take
+  `std.model = TRUE` to return the standardized model: coefficients per SD of each column of X
+  and, for a gaussian outcome, per SD of y, with an intercept row in every family. `BRIERi.cv()`
+  and `BRIERi.bopt()` take it through `...`. The moments are returned (`std.center`, `std.scale`,
+  `std.y.center`, `std.y.scale`). Only the coefficients change: lambda, the deviance, `k`, `df` and
+  the information criteria stay on the data's scale, so the selection is the same as with the
+  default model. A BRIERfull fit is standardized by the target cohort's own moments, the same for
+  every eta.
+  * `predict()`, the selection functions and the `plot.*()` functions then expect X (and y for a
+    gaussian outcome) standardized by its own moments, and warn when the data do not look
+    standardized. `plot.box()` puts the external model on the fit's standardized scale.
+  * `predict(type = "vars")` reads the active set on the data's scale, so it agrees with
+    `type = "nvars"`.
+  * `screenExternals()` refuses a BRIERi fit made with `std.model = TRUE`: screen against the
+    default fit.
+* `combineEta()` joins fits of the same data and settings made on different eta grids into one
+  untuned fit, as if the union grid had been fitted at once (for example, widening a grid whose
+  selection sat at its top). Every fitter records an `input.signature`, and fits whose inputs
+  differ are an error by default. `subsetEta()` on a combined fit recomputes `rectangular` and
+  drops `combined.from`.
+
+## Changes that alter results of earlier code
+
+* `BRIERi.eta()` (and so `BRIERi()`, `BRIERi.cv()`, `BRIERfull()` and the `*.bopt()` functions):
+  when X has a constant column, the coefficients of every later column were rescaled by the SD of
+  the column next to it, and the last coefficient and the intercept came out `NA`. Fits with no
+  constant column are unchanged.
+* `BRIERi()`, `BRIERi.eta()`, `BRIERi.cv()`, `BRIERfull()` and the `*.bopt()` functions: a binomial
+  `y` coded other than 0/1 (for example 1/2, or "case"/"control") is converted as the message says,
+  instead of stopping with "argument is of length zero". An X whose columns are all constant stops
+  with a message naming the cause.
+* `BRIERs.selection()` and `BRIERs.bopt()` check that `y.val` looks standardized only under
+  `"gaussian.mspe"`: `"gaussian.rsq"` does not depend on the scale of `y.val`.
+* `BRIERfull()` and `BRIERfull.bopt()`: weights passed through `...` were silently replaced by the
+  cohort weights; they are now dropped with a warning.
+
 # BRIER 1.8.0
 
 ## Changes that alter results of earlier code

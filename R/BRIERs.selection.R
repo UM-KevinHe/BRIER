@@ -255,8 +255,22 @@ ic_selection_S <- function(i, object, XtX, sumstats, TN, h2, criteria) {
 #
 # Columns are checked on a spread of at most 2,000 of them, to keep this cheap
 # on a genome-wide matrix.
+#
+# The same check serves a BRIERi or BRIERfull fit made with std.model = TRUE
+# (module = "std.model"), which is on the standardized scale too, with an intercept.
 
-.warn_val_scale <- function(X.val, y.val, criteria) {
+.warn_val_scale <- function(X.val, y.val, criteria, module = c("BRIERs", "std.model")) {
+  module <- match.arg(module)
+  why.x <- if (module == "BRIERs") {
+    "A BRIERs model is on the standardized scale and has no intercept"
+  } else {
+    "This fit is a standardized model (std.model = TRUE)"
+  }
+  why.y <- if (module == "BRIERs") {
+    "For a gaussian outcome a BRIERs model predicts the standardized outcome"
+  } else {
+    "For a gaussian outcome a standardized model (std.model = TRUE) predicts the standardized outcome"
+  }
   cols <- unique(round(seq(1, ncol(X.val), length.out = min(ncol(X.val), 2000L))))
   part <- X.val[, cols, drop = FALSE]
   col.mean <- colMeans(part)
@@ -267,19 +281,21 @@ ic_selection_S <- function(i, object, XtX, sumstats, TN, h2, criteria) {
   if (isTRUE(med.mean > 0.1) || isTRUE(med.sd < 0.8) || isTRUE(med.sd > 1.25)) {
     warning(
       "X.val does not look standardized (median absolute column mean ", signif(med.mean, 2),
-      ", median column SD ", signif(med.sd, 2), "). A BRIERs model is on the standardized ",
-      "scale and has no intercept: standardize X.val by its own moments before selection, ",
+      ", median column SD ", signif(med.sd, 2), "). ", why.x,
+      ": standardize X.val by its own moments before selection, ",
       "for example standardize_X(X.val)$standardized.",
       call. = FALSE
     )
   }
-  if (grepl("^gaussian", criteria)) {
+  # only the squared error depends on the scale of y.val: the correlation
+  # (gaussian.rsq) is the same for y.val in any units
+  if (identical(criteria, "gaussian.mspe") && !is.null(y.val)) {
     y.mean <- mean(y.val)
     y.sd <- stats::sd(y.val)
     if (isTRUE(abs(y.mean) > 0.1) || isTRUE(y.sd < 0.8) || isTRUE(y.sd > 1.25)) {
       warning(
         "y.val does not look standardized (mean ", signif(y.mean, 2), ", SD ", signif(y.sd, 2),
-        "). For a gaussian outcome a BRIERs model predicts the standardized outcome: ",
+        "). ", why.y, ": ",
         "standardize y.val by its own moments before selection.",
         call. = FALSE
       )

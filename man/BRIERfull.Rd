@@ -13,7 +13,8 @@ BRIERfull(
   ...,
   trace = FALSE,
   ncores = max(1L, parallel::detectCores() - 1L),
-  parallel = (ncores > 1L)
+  parallel = (ncores > 1L),
+  std.model = FALSE
 )
 }
 \arguments{
@@ -42,6 +43,20 @@ all external cohorts with a warning.}
 
 \item{parallel}{Logical. If TRUE and on a non-Windows platform, fits the eta
 grid in parallel using \code{parallel::mclapply}.}
+
+\item{std.model}{Logical. \code{FALSE} (default): coefficients on the scale
+of the X and y passed in. \code{TRUE}: the standardized model on the TARGET
+cohort's scale, coefficients per SD of each column over the target cohort
+(cohort 0, its own mean and SD, not the pooled weighted moments the fit uses
+internally, which change with eta) with an intercept row in every family.
+For a gaussian outcome y is standardized too, by the target cohort's own
+mean and SD. \code{predict()} and \code{\link{BRIERfull.selection}} then
+expect target X standardized the same way, each set by its own moments, and
+y.val too for a gaussian outcome. The moments are stored on each fit as
+\code{std.center}, \code{std.scale}, \code{std.y.center} and
+\code{std.y.scale}. A column that is constant in the target cohort and
+varies in an external cohort has no scale in the target: its standardized
+coefficient is 0, with a warning.}
 }
 \value{
 An object of class \code{"BRIER"} containing:
@@ -54,6 +69,9 @@ An object of class \code{"BRIER"} containing:
 \item{eta.grid}{The full combinatorial eta grid (matrix, rows are combinations).}
 \item{res}{A list of \code{BRIER.eta} objects, one per eta combination.}
 \item{null.dev}{The null deviance computed on the target cohort only.}
+\item{std.model}{Whether the coefficients are on the standardized scale.}
+\item{input.signature}{Fingerprints of the inputs and the settings, used by
+\code{\link{combineEta}}.}
 }
 }
 \description{

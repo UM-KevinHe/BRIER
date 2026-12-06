@@ -16,6 +16,9 @@
 #'     \item \code{"poisson.dev"}: Poisson deviance.
 #'   }
 #' @param X.val A numeric matrix of validation predictors (n_val x p).
+#'   For a fit made with \code{std.model = TRUE}, pass X.val standardized by its
+#'   own moments, and y.val too for a gaussian outcome; a warning is given when
+#'   they clearly are not.
 #' @param y.val A numeric response vector for validation (length n_val).
 #'
 #' @return An object of class \code{c("BRIER.selection", "BRIER")} which extends
@@ -73,6 +76,8 @@ BRIERfull.selection <- function(
   if (nrow(X.val) != length(y.val)) {
     stop("X.val and y.val do not have the same number of observations.", call. = FALSE)
   }
+  # a standardized model (std.model = TRUE) needs standardized validation data
+  if (.is_std_model(object)) { .warn_val_scale(X.val, y.val, criteria, module = "std.model") }
 
   eta.lambda <- do.call(rbind, lapply(seq_len(n.fits), function(i) {
     validation(i, object, X.val, y.val, criteria)

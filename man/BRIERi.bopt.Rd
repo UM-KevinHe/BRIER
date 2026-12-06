@@ -101,7 +101,9 @@ near-identical set. When a column is dropped, \code{bounds} and
 
 \item{...}{Further arguments passed to \code{\link{BRIERi.eta}}, for example
 \code{penalty}, \code{alpha}, \code{gamma}, \code{penalty.factor},
-\code{nlambda}, or \code{eps}.}
+\code{nlambda}, \code{eps}, or \code{std.model}. With
+\code{std.model = TRUE} each fit is scored as a standardized model, so
+\code{X.val} (and \code{y.val} for a gaussian outcome) must be standardized.}
 }
 \value{
 An object of class \code{c("BRIER.bopt", "BRIER.selection", "BRIER")}.
@@ -110,6 +112,8 @@ It carries the usual selection fields (\code{eta.min}, \code{lambda.min},
 points sorted by eta, so \code{coef}, \code{predict} and the \code{plot.*}
 functions work on it directly. The extra \code{bopt} element records the
 search: bounds, settings, optimizer history, and any failed evaluations.
+\code{std.model} records whether the coefficients are on the standardized
+scale.
 }
 \description{
 Tunes the integration weight \code{eta} for \code{\link{BRIERi}} with

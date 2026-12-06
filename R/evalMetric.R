@@ -8,8 +8,9 @@
 #'   For binomial criteria these should be probabilities in \eqn{[0, 1]};
 #'   for Poisson, non-negative rates.
 #' @param y A numeric vector of observed outcomes (same length as \code{pred}).
-#'   Used as given: for a \code{\link{BRIERs}} model with a Gaussian outcome,
-#'   standardize it by the mean and standard deviation of its own set first.
+#'   Used as given: for a \code{\link{BRIERs}} model or a standardized model
+#'   (\code{std.model = TRUE}) with a Gaussian outcome, standardize it by the
+#'   mean and standard deviation of its own set first.
 #' @param criteria A string specifying the criterion. One of:
 #'   \itemize{
 #'     \item \code{"gaussian.mspe"}: mean squared prediction error.

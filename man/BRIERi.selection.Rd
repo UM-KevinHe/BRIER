@@ -32,7 +32,10 @@ BRIERi.selection(
 }}
 
 \item{X.val}{A numeric matrix of validation predictors (n_val x p).
-Required for validation criteria.}
+Required for validation criteria.
+For a fit made with \code{std.model = TRUE}, pass X.val standardized by its
+own moments, and y.val too for a gaussian outcome; a warning is given when
+they clearly are not.}
 
 \item{y.val}{A numeric response vector for validation (length n_val).
 Required for validation criteria.}

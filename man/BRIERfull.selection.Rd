@@ -26,7 +26,10 @@ BRIERfull.selection(
 \item \code{"poisson.dev"}: Poisson deviance.
 }}
 
-\item{X.val}{A numeric matrix of validation predictors (n_val x p).}
+\item{X.val}{A numeric matrix of validation predictors (n_val x p).
+For a fit made with \code{std.model = TRUE}, pass X.val standardized by its
+own moments, and y.val too for a gaussian outcome; a warning is given when
+they clearly are not.}
 
 \item{y.val}{A numeric response vector for validation (length n_val).}
 }

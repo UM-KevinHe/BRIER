@@ -18,7 +18,10 @@
 #'   \code{\link{BRIERi}}.
 #' @param optim.args A list of arguments passed to \code{optim()} when using
 #'   stacking with binomial or Poisson families.
-#' @param ... Additional arguments passed to \code{BRIERi.eta}.
+#' @param ... Additional arguments passed to \code{BRIERi.eta}. With
+#'   \code{std.model = TRUE} the full-data fits report standardized coefficients;
+#'   the folds are always fitted on the data's scale, so \code{cve} and
+#'   \code{lambda} stay on that scale.
 #' @param nfolds Integer. Number of CV folds.
 #' @param fold Optional integer vector of fold assignments (length n). If
 #'   provided, overrides \code{nfolds} and \code{seed}.
@@ -53,6 +56,7 @@
 #'   \item{lambda.min}{The lambda value minimising cve at \code{eta.min}.}
 #'   \item{lambda.min.index}{The corresponding lambda index.}
 #'   \item{eta.lambda}{A data.frame summarising the optimal lambda per eta.}
+#'   \item{std.model}{Whether the coefficients are on the standardized scale.}
 #' }
 #'
 #' @seealso \code{\link{BRIERi}}, \code{\link{BRIERi.selection}},
@@ -107,7 +111,7 @@ BRIERi.cv <- function(
     if (length(tab) > 2) { stop("Attempting to use family = 'binomial' with non-binary data.", call. = FALSE) }
     if (!identical(names(tab), c("0", "1"))) {
       message(paste0("Logistic regression modeling Pr(y = ", names(tab)[2], ")"))
-      y <- as.double(as.character(y) == names(tab)[2])
+      y <- matrix(as.double(as.character(y) == names(tab)[2]), ncol = 1)
     }
   }
 
@@ -188,7 +192,7 @@ BRIERi.cv <- function(
   }
 
   # -- Prepare fit args --
-  fit.args <- list(...)
+  fit.args <- .dots_std_model(list(...))
   fit.args$X <- X
   fit.args$y <- y
   fit.args$family <- family
@@ -218,6 +222,9 @@ BRIERi.cv <- function(
 
     cv.args <- fit.args
     cv.args$lambda <- lambda
+    # the folds are scored on the held-out rows of X as given, so they are fitted on
+    # that scale whatever std.model the full fit uses
+    cv.args$std.model <- FALSE
 
     for (i in seq_len(nfolds)) {
       if (trace) { cat("  Fold ", i, "\n") }
@@ -326,7 +333,8 @@ BRIERi.cv <- function(
     eta.min.index    = eta.min.index,
     lambda.min       = lambda.min,
     lambda.min.index = lambda.min.index,
-    eta.lambda       = eta.lambda
+    eta.lambda       = eta.lambda,
+    std.model        = isTRUE(fit.args$std.model)
   )
   class(out) <- c("BRIER.cv", "BRIER")
   out

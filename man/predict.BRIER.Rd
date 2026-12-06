@@ -22,7 +22,9 @@
 \item{X}{A numeric matrix of predictors, used as given. For a
 \code{\link{BRIERs}} model, which is on the standardized scale and has no
 intercept, standardize the predictors of the set by that set's own means
-and standard deviations first.}
+and standard deviations first. The same holds for a standardized model
+(\code{std.model = TRUE} in \code{\link{BRIERi}} or \code{\link{BRIERfull}}),
+which then predicts the standardized outcome for a gaussian family.}
 
 \item{eta}{Optional matrix of eta combinations to look up in
 \code{object$eta.grid} (each row matched to the nearest fitted eta within a

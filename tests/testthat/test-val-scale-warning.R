@@ -71,3 +71,11 @@ test_that("a binary outcome is not asked to be standardized", {
   expect_warning(BRIER:::.warn_val_scale(d$Xv.std, yb, "binomial.dev"), NA)
   expect_warning(BRIER:::.warn_val_scale(d$Xv, yb, "binomial.dev"), "X.val")
 })
+
+test_that("y.val is checked under gaussian.mspe only: gaussian.rsq does not depend on its scale", {
+  d <- val_scale_case()
+  w <- testthat::capture_warnings(suppressMessages(
+    BRIERs.selection(d$fit, criteria = "gaussian.rsq", X.val = d$Xv.std, y.val = d$yv)
+  ))
+  expect_false(any(grepl("does not look standardized", w)))
+})

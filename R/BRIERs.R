@@ -82,6 +82,9 @@
 #'     methods.}
 #'   \item{external.pca}{Always \code{NULL}. Retained so that objects written
 #'     before the PCstacking option was removed still read back.}
+#'   \item{input.signature}{Fingerprints of the inputs and the settings, used by
+#'     \code{\link{combineEta}} to check that fits share everything but the eta
+#'     grid.}
 #' }
 #'
 #' @seealso \code{\link{BRIERs.eta}}, \code{\link{BRIERs.selection}},
@@ -160,6 +163,23 @@ BRIERs <- function(
       "beta.external must have ", p, " rows (no intercept). Got ", nrow(beta.external), "."
     ), call. = FALSE)
   }
+
+  ## The input signature (combineEta): everything that changes the model but the eta grid.
+  input.signature <- .input_signature(
+    module = "BRIERs",
+    data = list(corr = XtY, XtX = XtX, beta.external = beta.external, stack.cov = stack.cov),
+    settings = c(
+      list(
+        family = family,
+        multi.method = multi.method,
+        optim.args = optim.args,
+        dedup.cor = dedup.cor,
+        ssr = ssr,
+        TN = TN
+      ),
+      .resolved_dots(BRIERs.eta, list(...), list(XtY = XtY), own = "ssr")
+    )
+  )
 
   ## Redundant sources go first, before M is read off anywhere. The stacking
   ## solve here inverts t(B) XtX B, which is singular the moment two columns
@@ -254,7 +274,8 @@ BRIERs <- function(
     varnames       = varnames,
     external.dedup = if (dedup$applied) dedup else NULL,
     external.pca   = ext$external.pca,
-    stack          = ext$stack
+    stack          = ext$stack,
+    input.signature = input.signature
   )
   class(out) <- "BRIER"
   out

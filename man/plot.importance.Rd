@@ -44,7 +44,10 @@ Ignored with a warning for binomial and Poisson criteria.}
 
 \item{standardize.data}{Logical. If TRUE, the design matrix \code{X} is
 standardized per bootstrap subsample; the phenotype is also
-standardized for Gaussian criteria.}
+standardized for Gaussian criteria. Use \code{TRUE} for a standardized model
+(\code{std.model = TRUE}) unless the data are standardized already; with
+\code{FALSE} the data are checked once and a warning is given when they do
+not look standardized.}
 
 \item{n.top}{Integer. Number of top predictors to display, ranked by
 selection frequency. Defaults to 20.}

@@ -22,7 +22,8 @@ BRIERfull.bopt(
   acq.eps = 0,
   kernel = list(type = "exponential", power = 2),
   verbose = TRUE,
-  ...
+  ...,
+  std.model = FALSE
 )
 }
 \arguments{
@@ -60,11 +61,17 @@ not supplied.}
 \item{verbose}{Logical. Print optimizer progress.}
 
 \item{...}{Further arguments passed to \code{\link{BRIERi.eta}}.}
+
+\item{std.model}{Logical, as in \code{\link{BRIERfull}}: \code{TRUE} returns
+the standardized model on the target cohort's own scale (X, and y for a
+gaussian outcome), the same scale for every eta the search visits, and
+scores each fit on that scale, so \code{X.val} (and \code{y.val} for a
+gaussian outcome) must be standardized by their own moments.}
 }
 \value{
 An object of class \code{c("BRIER.bopt", "BRIER.selection", "BRIER")},
 shaped exactly like a \code{\link{BRIERfull.selection}} result with an
-added \code{bopt} element recording the search.
+added \code{bopt} element recording the search, and \code{std.model}.
 }
 \description{
 Tunes the integration weights for \code{\link{BRIERfull}} with sequential

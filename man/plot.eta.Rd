@@ -56,7 +56,10 @@ warning for binomial and Poisson criteria.}
 standardized to columns with mean 0 and variance 1. The phenotype is
 also standardized when \code{criteria} corresponds to a Gaussian
 outcome; for binomial and Poisson criteria, y-standardization is skipped
-with a warning.}
+with a warning. Use \code{TRUE} for a standardized model
+(\code{std.model = TRUE}) unless the data are standardized already; with
+\code{FALSE} the data are checked once and a warning is given when they do
+not look standardized.}
 
 \item{bootstrap}{Logical. If TRUE, evaluates the criterion over
 \code{bootstrap.n} bootstrap subsamples of the testing set. Confounder

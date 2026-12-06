@@ -329,7 +329,9 @@
 #'   \code{NULL} or \code{NA} disables the step. See \code{\link{dedupExternals}}.
 #' @param ... Further arguments passed to \code{\link{BRIERi.eta}}, for example
 #'   \code{penalty}, \code{alpha}, \code{gamma}, \code{penalty.factor},
-#'   \code{nlambda}, or \code{eps}.
+#'   \code{nlambda}, \code{eps}, or \code{std.model}. With
+#'   \code{std.model = TRUE} each fit is scored as a standardized model, so
+#'   \code{X.val} (and \code{y.val} for a gaussian outcome) must be standardized.
 #'
 #' @return An object of class \code{c("BRIER.bopt", "BRIER.selection", "BRIER")}.
 #'   It carries the usual selection fields (\code{eta.min}, \code{lambda.min},
@@ -337,6 +339,8 @@
 #'   points sorted by eta, so \code{coef}, \code{predict} and the \code{plot.*}
 #'   functions work on it directly. The extra \code{bopt} element records the
 #'   search: bounds, settings, optimizer history, and any failed evaluations.
+#'   \code{std.model} records whether the coefficients are on the standardized
+#'   scale.
 #'
 #' @seealso \code{\link{BRIERi}}, \code{\link{BRIERi.selection}},
 #'   \code{\link{BRIERs.bopt}}, \code{\link{BRIERfull.bopt}}
@@ -399,7 +403,7 @@ BRIERi.bopt <- function(
     if (length(tab) > 2) { stop("Attempting to use family = 'binomial' with non-binary data.", call. = FALSE) }
     if (!identical(names(tab), c("0", "1"))) {
       message(paste0("Logistic regression modeling Pr(y = ", names(tab)[2], ")"))
-      y <- as.double(as.character(y) == names(tab)[2])
+      y <- matrix(as.double(as.character(y) == names(tab)[2]), ncol = 1)
     }
   }
   if (typeof(y) != "double") {
@@ -436,6 +440,11 @@ BRIERi.bopt <- function(
     if (nrow(X.val) != length(y.val)) {
       stop("X.val and y.val do not have the same number of observations.", call. = FALSE)
     }
+    # std.model = TRUE reaches BRIERi.eta through '...': each fit is then scored as a
+    # standardized model, which needs standardized validation data
+    if (isTRUE(.dots_std_model(list(...))$std.model)) {
+      .warn_val_scale(X.val, y.val, criteria, module = "std.model")
+    }
   }
 
   ## Redundant sources go first: with "ind" each duplicate would otherwise add a
@@ -458,7 +467,7 @@ BRIERi.bopt <- function(
   y.external <- ext$y.external
   M <- ncol(y.external)
 
-  fit.args <- list(...)
+  fit.args <- .dots_std_model(list(...))
   fit.args$X <- X
   fit.args$y <- y
   fit.args$family <- family
@@ -507,7 +516,8 @@ BRIERi.bopt <- function(
     lambda.min       = opt$lambda.min,
     lambda.min.index = opt$lambda.min.index,
     eta.lambda       = opt$eta.lambda,
-    bopt             = opt$bopt
+    bopt             = opt$bopt,
+    std.model        = isTRUE(fit.args$std.model)
   )
   class(out) <- c("BRIER.bopt", "BRIER.selection", "BRIER")
   out
@@ -781,10 +791,15 @@ BRIERs.bopt <- function(
 #' @param kernel Gaussian-process kernel specification.
 #' @param verbose Logical. Print optimizer progress.
 #' @param ... Further arguments passed to \code{\link{BRIERi.eta}}.
+#' @param std.model Logical, as in \code{\link{BRIERfull}}: \code{TRUE} returns
+#'   the standardized model on the target cohort's own scale (X, and y for a
+#'   gaussian outcome), the same scale for every eta the search visits, and
+#'   scores each fit on that scale, so \code{X.val} (and \code{y.val} for a
+#'   gaussian outcome) must be standardized by their own moments.
 #'
 #' @return An object of class \code{c("BRIER.bopt", "BRIER.selection", "BRIER")},
 #'   shaped exactly like a \code{\link{BRIERfull.selection}} result with an
-#'   added \code{bopt} element recording the search.
+#'   added \code{bopt} element recording the search, and \code{std.model}.
 #'
 #' @seealso \code{\link{BRIERfull}}, \code{\link{BRIERfull.selection}},
 #'   \code{\link{BRIERi.bopt}}, \code{\link{BRIERs.bopt}}
@@ -815,11 +830,15 @@ BRIERfull.bopt <- function(
   acq = "ucb", kappa = 2.576, acq.eps = 0,
   kernel = list(type = "exponential", power = 2),
   verbose = TRUE,
-  ...
+  ...,
+  std.model = FALSE
 ) {
 
   family <- match.arg(family)
   criteria <- match.arg(criteria)
+  if (!is.logical(std.model) || length(std.model) != 1L || is.na(std.model)) {
+    stop("std.model must be TRUE or FALSE.", call. = FALSE)
+  }
 
   # -- Validation of y (mirrors BRIERfull) --
   if (is.data.frame(y)) { y <- as.matrix(y) }
@@ -832,7 +851,7 @@ BRIERfull.bopt <- function(
     if (length(tab) > 2) { stop("Attempting to use family = 'binomial' with non-binary data.", call. = FALSE) }
     if (!identical(names(tab), c("0", "1"))) {
       message(paste0("Logistic regression modeling Pr(y = ", names(tab)[2], ")"))
-      y <- as.double(as.character(y) == names(tab)[2])
+      y <- matrix(as.double(as.character(y) == names(tab)[2]), ncol = 1)
     }
   }
   if (typeof(y) != "double") {
@@ -877,7 +896,24 @@ BRIERfull.bopt <- function(
     stop("X.val and y.val do not have the same number of observations.", call. = FALSE)
   }
 
-  fit.args <- list(...)
+  dots <- .dots_std_model(list(...))
+  if (!is.null(dots$std.model)) {
+    stop(
+      "std.model is an argument of BRIERfull.bopt: give it by its full name, ",
+      "std.model = TRUE or FALSE.",
+      call. = FALSE
+    )
+  }
+  if ("weights" %in% names(dots)) {
+    warning(
+      "BRIERfull.bopt sets the observation weights from cohort and eta; ",
+      "the weights passed through ... are ignored.",
+      call. = FALSE
+    )
+    dots$weights <- NULL
+  }
+  fit.args <- dots
+  fit.args$std.model <- FALSE
   fit.args$X <- X
   fit.args$y <- y
   fit.args$family <- family
@@ -892,6 +928,15 @@ BRIERfull.bopt <- function(
     rep(1, n_target) / n_target, penalty.factor, family
   )
 
+  # -- Standardized model: as BRIERfull does it, on the target cohort's own moments,
+  #    the same for every eta, and before a fit is scored, so that the search scores
+  #    what BRIERfull.selection would score on the same (standardized) validation data --
+  mom <- NULL
+  if (std.model) {
+    mom <- .target_moments(X, y, target_idx, family)
+    .warn_val_scale(X.val, y.val, criteria, module = "std.model")
+  }
+
   bounds <- .bopt_bounds(bounds, M, "external cohort(s)")
   init.grid <- .bopt_init_grid(init.grid, bounds, M)
 
@@ -904,6 +949,7 @@ BRIERfull.bopt <- function(
     args$weights <- w
     fit <- do.call(BRIERi.eta, args)
     fit$eta <- as.numeric(eta)
+    if (std.model) { fit <- .std_fit(fit, mom) }
     ## BRIERfull.selection is validation only, so no information-criterion settings
     row <- .bopt_score_i(fit, eta, criteria, X.val, y.val, n = NULL, res.var = "known", s2 = NULL, y = y)
     list(fit = fit, row = row)
@@ -927,6 +973,7 @@ BRIERfull.bopt <- function(
     n                = nrow(X),
     p                = ncol(X),
     M                = M,
+    std.model        = std.model,
     criteria         = criteria,
     eta.min          = opt$eta.min,
     eta.min.index    = opt$eta.min.index,

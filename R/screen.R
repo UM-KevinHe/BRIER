@@ -465,6 +465,14 @@ screenExternals <- function(
   ## BRIERs fits carry XtY and no response; BRIERi fits carry the response. The
   ## two have different selection entry points and the same class.
   summary.module <- !is.null(fit$XtY)
+  if (!summary.module && .is_std_model(fit)) {
+    stop(
+      "screenExternals needs a BRIERi fit made with std.model = FALSE: the folds ",
+      "score the model on the data's scale. Screen against the default fit, then ",
+      "refit the survivors with std.model = TRUE if the standardized model is wanted.",
+      call. = FALSE
+    )
+  }
   ## THE SCALE OF THE FOLDS. A BRIERs model lives on the standardised scale, so
   ## its folds are always standardised. A BRIERi model lives on the scale it was
   ## trained on: its folds are used as given unless the caller says the training
