@@ -1,4 +1,4 @@
-# BRIER (development version)
+# BRIER 1.9.0
 
 ## New features
 
